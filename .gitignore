@@ -29,3 +29,4 @@ node_modules/
 !downloads/archive/*.apk
 /*.png
 AshaRegister/outputs/
+/dist/

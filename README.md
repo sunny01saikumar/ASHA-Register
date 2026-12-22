@@ -49,3 +49,11 @@ The Android build expects JDK 21 on PATH and the Android SDK under the Windows u
 - [Local PostgreSQL development setup](AshaDatabase/README.md) includes the schema, monthly query and transaction-based tests. The PostgreSQL database is independent of the phone and browser. No cloud hosting or sync is configured.
 - The PowerShell scripts in tests use Chrome and a matching ChromeDriver. Pass the executable path with -DriverPath. They use fictional data and simulate Android storage and file handling. Test native functions on an actual device before deployment.
 - The browser and Android builds use JSZip 3.10.1. License text is embedded in the HTML files.
+
+## Render static site
+
+The root render.yaml defines a static site. Run node deploy/build.cjs from the repository root to prepare dist/index.html. Only the web app is published. No APK, database, backup or server credentials are required. The build restricts the page to its bundled scripts and blocks outgoing application requests.
+
+Select the main branch, build with node deploy/build.cjs and publish dist. For a Blueprint deployment, choose the root render.yaml. The Blueprint uses manual deployments after the initial build.
+
+A hosted URL starts with its own browser storage. It cannot read Android or local HTML records automatically. Test with fictional data. Loading the site requires a connection. The standalone download remains available for offline use.

@@ -1,0 +1,214 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASHA Register</title><style>
+*{box-sizing:border-box}body{background:#f3f7f6;color:#163b3c;margin:0;font:16px/1.55 "Segoe UI",system-ui,sans-serif}header{background:white;border-bottom:1px solid #dce8e5}main,.wrap,nav,footer{width:min(960px,93%);margin:auto}.wrap,.row,.between,.actions,nav,.brand{display:flex;align-items:center;gap:10px}.between,.wrap{justify-content:space-between}.wrap{padding:18px 0}.actions,.between{flex-wrap:wrap}.actions{margin-top:18px}.brand{font-size:23px;font-weight:800;letter-spacing:-.8px}.logo{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#096b62;color:white;font-size:28px}nav{overflow-x:auto;gap:4px}nav button,.link{border:0;background:transparent;color:#536f70;white-space:nowrap}nav button{padding:14px 20px;border-radius:10px 10px 0 0;flex:1}nav .active{background:#dff3ec;color:#08655b;box-shadow:inset 0 -3px #087366}button,input,textarea,select{font:inherit;color:inherit;background:white;border:1px solid #ccdcd9;border-radius:12px;padding:12px 15px;max-width:100%;min-width:0;min-height:47px}button{cursor:pointer;font-weight:650;font-size:15px}button:hover{filter:brightness(.96)}button:disabled{opacity:.55;cursor:default}.primary{background:#086c61;color:white;border-color:transparent}.bright{background:#ffe09c;border-color:transparent;color:#153f3c}.danger{color:#aa362c}.wide{width:100%}label{display:block;font-weight:600;margin:14px 0 0;font-size:15px}input,textarea,select{display:block;width:100%;margin-top:5px;font-weight:400;font-size:16px}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1px;line-height:1.2}h2{font-size:23px;letter-spacing:-.5px}p,small{color:#577374}p{margin:9px 0 13px}main{padding-top:22px}.hero,.card,dialog,.stat{border-radius:20px;background:white;border:1px solid #dce7e4;padding:24px;margin-bottom:18px;overflow-wrap:anywhere}.hero{position:relative;overflow:hidden;background:#0b635a;color:white;isolation:isolate;padding:32px}.hero svg{position:absolute;width:39%;right:0;bottom:0;z-index:-1;height:100%}.hero p{max-width:58%;color:#d4f4e8}.hero h1{max-width:65%}.hero .actions{max-width:65%}.gate{max-width:680px;margin:auto}.gate .hero{padding:30px}.stats,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:20px}.stat strong{display:block;font-size:32px}.stat small{font-size:15px}.note,.error{border-radius:12px;background:#fff0ce;color:#805322;padding:13px 16px;font-size:14px;margin:0 0 15px}.note button{color:inherit;padding:0;min-height:25px;font-size:14px;text-decoration:underline}.error{color:#922e23;background:#ffefea;margin-top:12px}.error:empty{display:none}.entry{padding:15px 0;border-bottom:1px solid #e0e9e7}.entry:last-child{border-bottom:0}.entry small{display:block;margin-top:4px}.tag{display:inline-block;font-size:13px;color:#126150;background:#e3f4e9;padding:5px 10px;border-radius:20px}.late{color:#963527;background:#ffeae0}.scroll{overflow:auto;max-height:450px;margin-top:20px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #d8e5e1;padding:11px;white-space:nowrap;text-align:left}th{background:#12645f;color:white;position:sticky;top:0}tr:nth-child(even){background:#edf7f5}dialog{margin:auto;color:inherit;width:min(500px,94%);max-height:90dvh}dialog::backdrop{background:#062a2c99}footer{padding:12px 0 30px;text-align:center;color:#56716d;font-size:14px}#toast:not(:empty){background:#163e3a;border-radius:15px;padding:14px;color:white;position:fixed;bottom:22px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;z-index:9}.pill{background:#e5f3ee;border-color:transparent;color:#076353}.check{display:flex;align-items:center;gap:10px}.check input{width:20px;min-height:20px;accent-color:#09685a}#search{margin-bottom:12px}.eyebrow{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;margin-bottom:9px}
+@media(max-width:650px){.wrap{padding:11px 0}.brand{font-size:18px;gap:6px}.logo{width:32px;height:32px;border-radius:10px;font-size:23px}.wrap button{padding:8px;font-size:13px;min-height:39px}.row{gap:6px}nav button{font-size:14px;padding:11px 10px}.stat{padding:12px}.stat strong{font-size:27px}.stat small{font-size:13px}.stats{gap:7px}.card,.hero,.gate .hero{padding:18px}.hero p,.hero .actions{max-width:none}.hero h1{max-width:75%}.hero svg{height:92px;top:3px;width:30%}.hero p{margin-top:18px}.hero .actions button{flex:1}.pair{grid-template-columns:1fr;gap:0}main{padding-top:14px}h2{font-size:21px}.entry button{font-size:14px;padding:9px}label{margin-top:12px}}
+.hero button:not(.bright){color:#09584d}nav button{flex:1 0 auto} @media(max-width:520px){nav{flex-wrap:wrap;overflow:visible}nav button{padding:8px 7px;min-height:40px;font-size:13px;border-radius:9px}.hero .eyebrow{max-width:70%}} </style></head><body><header><div class="wrap"><div class="brand"><span class="logo">+</span> ASHA Register</div><div class="row" id="controls"></div></div><nav></nav></header><main></main><footer></footer><dialog id="modal"></dialog><div id="toast" role="status"></div>
+<script>/*ZIP_LIBRARY*/</script>
+<script>
+'use strict'
+const template='WORKBOOK_DATA'
+const $=id=>document.getElementById(id),main=document.querySelector('main'),modal=$('modal'),storeName='asha-person-v1'
+let te=false,data=null,key=null,salt='',demo=false,tab='home',month='',lockTimer,toastTimer,busy=false,last='',dirty=false,blocked=false
+const t=(a,b)=>te?b:a,esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const today=()=>{const d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+const offset=n=>{let d=new Date(today()+'T12:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+const display=d=>new Date(d+'T12:00').toLocaleDateString(te?'te-IN':'en-GB',{year:'numeric',month:'short',day:'numeric'})
+const headings=['Name','Father/Husband Name','Age','Address','Disease','Medicine']
+const btn=(a,s,c='',id='')=>'<button type="button" data-a="'+a+'" data-id="'+id+'" class="'+c+'">'+s+'</button>'
+const submit=s=>'<button type="submit" class="primary">'+s+'</button>'
+const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>'
+const input=(id,label,value='',type='text',attrs='')=>'<label>'+label+'<input id="'+id+'" name="'+id+'" value="'+esc(value)+'" type="'+type+'" '+attrs+'></label>'
+const options=(list,i)=>list.map((s,k)=>'<option value="'+k+'" '+(+i===k?'selected':'')+'>'+esc(s)+'</option>').join('')
+const pair=(a,b)=>'<div class="pair">'+a+b+'</div>'
+const stat=(n,l)=>'<div class="stat"><small>'+l+'</small><strong>'+n+'</strong></div>'
+const art='<svg viewBox="0 0 320 230" aria-hidden="true"><circle cx="170" cy="125" r="123" fill="#197369"/><path d="M13 193Q112 113 316 165V230H0Z" fill="#43927a"/><path d="M53 191V111l62-55 64 58v77Z" fill="#ffe9bf"/><path d="M43 115l72-65 74 65" fill="none" stroke="#ff976c" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M99 192v-49h31v49" fill="#276158"/><rect x="102" y="88" width="26" height="26" rx="13" fill="#72bc9d"/><path d="M107 101h16m-8-8v16" stroke="white" stroke-width="5"/><g transform="rotate(12 220 130)"><rect x="166" y="43" width="119" height="164" rx="16" fill="#ffbf68"/><rect x="177" y="56" width="97" height="140" rx="8" fill="#fffdf2"/><rect x="201" y="36" width="50" height="28" rx="7" fill="#203f44"/><path d="M215 92h43m-43 36h43m-43 36h43" stroke="#b5cec5" stroke-width="7" stroke-linecap="round"/><path d="M187 90l7 7 12-15m-19 44 7 7 12-15m-19 44 7 7 12-15" fill="none" stroke="#25876e" stroke-width="5"/></g></svg>'
+const err=s=>{$('error').textContent=s;$('error').scrollIntoView({block:'nearest'})}
+function toast(s){$('toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3600)}
+function file(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const bytes=n=>crypto.getRandomValues(new Uint8Array(n)),encode=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)},decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),utf=new TextEncoder()
+async function derive(password,s){
+ const raw=await crypto.subtle.importKey('raw',utf.encode(password),'PBKDF2',false,['deriveKey'])
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:decode(s),iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+async function decrypt(blob,pw){
+ const a=JSON.parse(blob);if(a.version!==1)throw Error()
+ const k=await derive(pw,a.salt)
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(a.iv)},k,decode(a.cipher))
+ const d=JSON.parse(new TextDecoder().decode(plain))
+ if(!Array.isArray(d.rows)||!Array.isArray(d.fields)||!d.worker||!d.area)throw Error()
+ return {d,k,s:a.salt}
+}
+async function persist(next){
+ if(!demo){
+ const iv=bytes(12),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,utf.encode(JSON.stringify(next)))
+ const str=JSON.stringify({version:1,salt,iv:encode(iv),cipher:encode(new Uint8Array(cipher))})
+ if(localStorage.getItem(storeName)!==last)throw Error('changed')
+ localStorage.setItem(storeName,str);last=str
+ }
+ data=next;dirty=false
+}
+function timeout(){
+ clearTimeout(lockTimer)
+ if(data&&!demo)lockTimer=setTimeout(()=>busy?timeout():lock(),300000)
+}
+for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,timeout,{passive:true})
+function lock(){
+ editState={};data=key=null;salt='';demo=false;dirty=false;last=null;month='';modal.close();modal.replaceChildren();$('toast').textContent='';render('gate')
+}
+window.addEventListener('pagehide',()=>{if(data)lock()})
+function render(dest,content){
+ if(dest!=='new')editState={};tab=dest;dirty=false;timeout()
+ document.documentElement.lang=te?'te':'en'
+ $('controls').innerHTML=btn('language',te?'English':'తెలుగు','pill')+(data?btn('lock',demo?t('Exit demo','ముగించు'):t('Lock','లాక్')):'')
+ document.querySelector('nav').innerHTML=data?[['home',t('Today','నేడు')],['new',t('New visit','సందర్శన')],['records',t('Records','రికార్డులు')],['report',t('Excel','ఎక్సెల్')],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):''
+ document.querySelector('footer').textContent=t('Offline prototype · No automatic submission or cloud sync','ఆఫ్‌లైన్ నమూనా · ఆటోమేటిక్ పంపకం లేదు')
+ main.innerHTML=(demo?'<div class="note">'+t('Practice only. Fictional entries disappear when you exit.','సాధన కోసం మాత్రమే. బయటకు వస్తే వివరాలు తొలగిపోతాయి.')+'</div>':'')+'<div id="view"></div><div id="error" class="error" role="alert"></div>'
+ ;({gate,home,new:visit,records,report,settings}[dest])(content);scrollTo(0,0)
+}
+function gate(){
+ try{last=localStorage.getItem(storeName);blocked=!crypto.subtle}catch{blocked=true}
+ const fresh=!last
+ $('view').innerHTML='<div class="gate"><section class="hero">'+art+'<h1>'+t('Enter once.<br>Export monthly.','ఒక్కసారి నమోదు.<br>నెలవారీ నివేదిక.')+'</h1><p>'+t('Record household visits offline and prepare an Excel register.','ఇంటి సందర్శనలను ఆఫ్‌లైన్‌లో నమోదు చేసి ఎక్సెల్ నివేదిక పొందండి.')+'</p>'+actions(btn('demo',t('Try sample register →','నమూనా చూడండి →'),'bright'))+'</section><section class="card"><h2>'+t(fresh?'Create a register':'Unlock register',fresh?'రిజిస్టర్ సృష్టించండి':'రిజిస్టర్ తెరవండి')+'</h2><p>'+t('Use fictional data until your office approves the format, device and storage.','మీ కార్యాలయం అనుమతించే వరకు కల్పిత వివరాలతో మాత్రమే ప్రయత్నించండి.')+'</p>'+(blocked?'<p>'+t('Storage or encryption is unavailable in this browser. Try Chrome or Edge.','ఈ బ్రౌజర్‌లో డేటా నిల్వ అందుబాటులో లేదు.')+'</p>':'<form id="login" autocomplete="off">'+(fresh?pair(input('worker',t('Worker code','కార్యకర్త కోడ్'),'','text','required maxlength="32"'),input('area',t('Village / area','గ్రామం / ప్రాంతం'),'','text','required maxlength="60"')):'')+input('pw',t('Passphrase · 12+ characters','పాస్‌ఫ్రేజ్ · 12+ అక్షరాలు'),'','password','required minlength="12" maxlength="200"')+(fresh?input('repeat',t('Repeat passphrase','మళ్లీ నమోదు చేయండి'),'','password','required'):'')+'<p>'+t('This register is encrypted in this browser. Back it up regularly. A forgotten passphrase cannot be recovered.','రిజిస్టర్ ఈ బ్రౌజర్‌లో గుప్తీకరించి నిల్వ అవుతుంది. బ్యాకప్ తీసుకోండి. పాస్‌ఫ్రేజ్ మరచిపోతే తిరిగి పొందలేరు.')+'</p>'+actions(submit(t(fresh?'Create register':'Unlock',fresh?'సృష్టించు':'తెరవండి')),btn('restore',t('Restore backup','బ్యాకప్ తెరవండి')) )+'</form>')+'</section></div>'
+ if(!$('login'))return
+ $('login').onsubmit=async e=>{
+ e.preventDefault();if(busy)return
+ const pw=$('pw').value
+ if(!pw.trim())return err(t('Choose a passphrase.','పాస్‌ఫ్రేజ్ ఎంచుకోండి.'))
+ if(fresh&&pw!==$('repeat').value)return err(t('Passphrases do not match.','పాస్‌ఫ్రేజ్‌లు సరిపోలలేదు.'))
+ if(fresh&&(!$('worker').value.trim()||!$('area').value.trim()))return err(t('Enter a worker code and area.','కోడ్ మరియు ప్రాంతం నమోదు చేయండి.'))
+ busy=true;const b=e.submitter||$('login').querySelector('button');b.disabled=true
+ try{
+ if(fresh){salt=encode(bytes(16));key=await derive(pw,salt);await persist({worker:$('worker').value.trim(),area:$('area').value.trim(),fields:[],rows:[]})}
+ else{const a=await decrypt(last,pw);data=a.d;key=a.k;salt=a.s}
+ render('home')
+ }catch{err(t(fresh?'Could not save. Check browser storage.':'Unable to unlock. Check your passphrase.',fresh?'నిల్వ కాలేదు.':'పాస్‌ఫ్రేజ్ తనిఖీ చేయండి.'))}finally{busy=false;b.disabled=false}
+ }
+}
+function sample(){
+ demo=true;data={worker:'ASHA-01',area:'Sample village',fields:[],rows:[0,1,2,3,4].map(i=>({id:String(i),person:String(i),name:['Sample A','Sample B','Sample C','Sample D','Sample E'][i],relative:'Example '+(i+1),age:25+i,address:'House '+(i+1)+', Sample village',disease:'Sample entry',medicine:'Example only',date:offset(-i),next:i===2?today():i===4?offset(3):''}))}
+ render('home')
+}
+const rowKey=r=>r.person
+const sorted=()=>[...data.rows].sort((a,b)=>b.date.localeCompare(a.date))
+function follow(){
+ const seen=new Set()
+ return sorted().filter(r=>{if(seen.has(r.person))return false;seen.add(r.person);return !!r.next}).sort((a,b)=>a.next.localeCompare(b.next))
+}
+function entry(r,upcoming=false){
+ return '<div class="between entry"><div><b>'+esc(r.name)+' · '+esc(r.age)+'</b><small>'+esc(r.relative)+' · '+display(r.date)+'</small><small>'+esc(r.address)+'</small>'+(r.next?'<span class="tag '+(r.next<=today()?'late':'')+'">'+t('Next','తదుపరి')+' '+display(r.next)+'</span>':'')+'</div><div class="actions">'+(upcoming?'':btn('edit',t('Edit','మార్చు'),'',r.id))+btn('repeat',t('Revisit','మళ్లీ'),'pill',r.id)+btn('same',t('Same home','అదే ఇల్లు'),'',r.id)+'</div></div>'
+}
+function home(saved){
+ let rows=sorted(),due=follow(),current=rows.filter(r=>r.date.startsWith(today().slice(0,7)))
+ $('view').innerHTML=(saved?'<div class="card"><h2>✓ '+t('Visit saved','నమోదైంది')+'</h2>'+actions(btn('same',t('＋ Person at same address','＋ అదే ఇంట్లో మరొకరు'),'primary',saved.id),btn('new',t('Next home →','తదుపరి ఇల్లు →')))+'</div>':'')+'<div class="hero">'+art+'<div class="eyebrow">'+esc(data.worker)+' · '+display(today())+'</div><h1>'+esc(data.area)+'</h1><p>'+t('Add a person or look up an earlier visit.','కొత్త వ్యక్తిని నమోదు చేయండి లేదా పాత సందర్శన వెతకండి.')+'</p>'+actions(btn('new',t('＋ New visit','＋ సందర్శన'),'bright'),btn('records',t('Find a person','వ్యక్తిని వెతకండి')),btn('report',t('↓ Export Excel','↓ ఎక్సెల్ ఎగుమతి'),'wide'))+'</div><div class="stats">'+stat(rows.filter(r=>r.date===today()).length,t('Today','ఈ రోజు'))+stat(current.length,t('This month','ఈ నెల'))+stat(due.filter(r=>r.next<=today()).length,t('Due now','పెండింగ్'))+'</div><section class="card"><h2>'+t('Follow-ups','మళ్లీ సందర్శించాలి')+'</h2>'+(due.slice(0,5).map(r=>entry(r,true)).join('')||'<p>'+t('No follow-ups scheduled.','మళ్లీ సందర్శనలు లేవు.')+'</p>')+(due.length>5?btn('due',t('View all','అన్నీ చూడండి')):'')+'</section><section class="card"><div class="between"><h2>'+t('Recent visits','ఇటీవలి సందర్శనలు')+'</h2>'+btn('report',t('Monthly Excel →','నెలవారీ ఎక్సెల్ →'),'pill')+'</div>'+rows.slice(0,5).map(r=>entry(r)).join('')+'</section>'
+}
+function records(dueOnly=false){
+ $('view').innerHTML='<section class="card"><div class="between"><h2>'+t('Visit register','సందర్శన రిజిస్టర్')+'</h2>'+btn('new',t('＋ Visit','＋ సందర్శన'),'primary')+'</div>'+input('search',t('Search person, father, husband or address','పేరు, తండ్రి, భర్త లేదా చిరునామాతో వెతకండి'),'','search','autocomplete="off"')+'<label class="check"><input type="checkbox" id="dueOnly" '+(dueOnly?'checked':'')+'>'+t('Latest scheduled visits only','తదుపరి సందర్శనలు మాత్రమే')+'</label><div id="list"></div></section>'
+ function draw(){const q=$('search').value.toLowerCase().trim();$('list').innerHTML=($('dueOnly').checked?follow():sorted()).filter(r=>[r.name,r.relative,r.address].join(' ').toLowerCase().includes(q)).map(r=>entry(r)).join('')||'<p>'+t('No matching visits.','రికార్డులు లేవు.')+'</p>'}
+ $('search').oninput=$('dueOnly').onchange=draw;draw()
+}
+const fields=['name','relative','age','address','disease','medicine']
+const labels=()=>te?['పేరు','తండ్రి / భర్త పేరు','వయస్సు (సంవత్సరాలు)','చిరునామా','వ్యాధి','మందులు']:['Name','Father / husband name','Age (years)','Address','Disease','Medicine']
+const similar=r=>[r.name,r.relative,r.address,r.age].map(x=>String(x).trim().replace(/\s+/g,' ').toLowerCase()).join('|')
+let editState={}
+function visit(arg={}){
+ editState=arg
+ const old=arg.edit,prior=arg.prior||old||{},r=old||{},L=labels()
+ const areaField=(i,value)=>'<label>'+L[i]+'<textarea rows="2" maxlength="350" name="'+fields[i]+'" id="'+fields[i]+'" '+(i===3?'required':'')+'>'+esc(value)+'</textarea></label>'
+ $('view').innerHTML='<section class="card"><h2>'+t(old?'Edit visit':arg.prior?'Repeat visit':arg.same?'Another person at this address':'New visit',old?'సందర్శన మార్చు':arg.prior?'మళ్లీ సందర్శన':arg.same?'అదే ఇంట్లో మరొకరు':'కొత్త సందర్శన')+'</h2><p>'+t('Record only details provided for this visit. Leave unknown information blank.','ఈ సందర్శనలో తెలిపిన వివరాలు మాత్రమే నమోదు చేయండి. తెలియని వివరాలను ఖాళీగా ఉంచండి.')+'</p><form id="entry" autocomplete="off" spellcheck="false">'+pair(input('date',t('Visit date','సందర్శన తేదీ'),r.date||arg.same?.date||today(),'date','required max="'+today()+'" min="2000-01-01"'),input('name',L[0],prior.name||'','text','required maxlength="100"'))+pair(input('relative',L[1],prior.relative||'','text','maxlength="100"'),input('age',L[2],r.age??'','number','min="0" max="130" step="1" inputmode="numeric"'))+areaField(3,prior.address||arg.same?.address||'')+pair(areaField(4,r.disease||''),areaField(5,r.medicine||''))+input('next',t('Next visit · optional, kept in app','తదుపరి సందర్శన · ఐచ్ఛికం'),r.next||'','date','max="2100-12-31"')+actions(submit(t('Save visit','నమోదు చేయండి')),btn('home',t('Cancel','రద్దు')),old?btn('delete',t('Delete','తొలగించు'),'danger',old.id):'')+'</form></section>'
+ const form=$('entry')
+ form.oninput=()=>dirty=true
+ form.onsubmit=async e=>{
+ e.preventDefault();if(busy)return
+ const a=Object.fromEntries(new FormData(form))
+ const row={id:r.id||encode(bytes(12)),person:prior.person||encode(bytes(12)),date:a.date,next:a.next}
+ for(const k of fields)row[k]=a[k].trim()
+ if(!row.name||!row.address)return err(t('Enter name and address.','పేరు మరియు చిరునామా నమోదు చేయండి.'))
+ if(row.next&&row.next<=row.date)return err(t('Choose a next visit after the visit date.','తదుపరి తేదీ సందర్శన తర్వాత ఉండాలి.'))
+ const duplicate=data.rows.some(x=>x.id!==row.id&&x.date===row.date&&(x.person===row.person||similar(x)===similar(row)))
+ if(duplicate&&!confirm(t('Possible duplicate for this date. Save another visit anyway?','ఇదే తేదీన ఇలాంటి నమోదు ఉంది. మరో సందర్శన నమోదు చేయాలా?')))return
+ await update({...data,rows:[row,...data.rows.filter(x=>x.id!==row.id)]},'home',t('Visit saved','నమోదైంది'),row)
+ }
+}
+
+async function update(next,dest,message,context){
+ if(busy)return;busy=true
+ try{await persist(next);render(dest,context);toast(message)}catch(e){err(e.message==='changed'?t('A different tab changed the register. Reload before editing.','మరో ట్యాబ్‌లో మార్పు జరిగింది. మళ్లీ తెరవండి.'):t('Not saved. Check storage and back up existing records.','నిల్వ కాలేదు. బ్యాకప్ తీసుకోండి.'))}finally{busy=false}
+}
+function settings(){
+ $('view').innerHTML='<section class="card"><h2>'+t('Register settings','సెట్టింగులు')+'</h2><form id="settings">'+pair(input('worker',t('Worker code','కార్యకర్త కోడ్'),data.worker,'text','required maxlength="32"'),input('area',t('Default area','ప్రాంతం'),data.area,'text','required maxlength="60"'))+'<p>'+t('The worker code and area label this register. The Excel file contains only the six person fields. Auto-lock after 5 minutes of inactivity. Save each visit promptly.','ఎక్సెల్ ఫైల్‌లో వ్యక్తికి సంబంధించిన ఆరు వివరాలు మాత్రమే ఉంటాయి. ఐదు నిమిషాలు ఉపయోగించకపోతే లాక్ అవుతుంది. వివరాలు వెంటనే సేవ్ చేయండి.')+'</p>'+actions(submit(t('Save settings','సేవ్ చేయండి')))+'</form></section>'+(demo?'':'<section class="card"><h2>'+t('Encrypted backup','గుప్తీకరించిన బ్యాకప్')+'</h2><p>'+t('Back up after each workday and before moving the app. Clearing browser storage or changing devices can make local records unavailable. Restore from the lock screen with your original passphrase.','ప్రతి రోజు బ్యాకప్ తీసుకోండి. బ్రౌజర్ డేటా తుడిచినా లేదా ఫోన్ మార్చినా రికార్డులు పోవచ్చు. మొదటి పాస్‌ఫ్రేజ్‌తో బ్యాకప్ తెరవండి.')+'</p>'+btn('backup',t('Download backup','బ్యాకప్ తీసుకోండి'),'primary')+'</section>')
+ $('settings').oninput=()=>dirty=true
+ $('settings').onsubmit=e=>{
+ e.preventDefault();let worker=$('worker').value.trim(),area=$('area').value.trim()
+ if(!worker||!area)return err(t('Worker and area are required.','కోడ్ మరియు ప్రాంతం తప్పనిసరి.'))
+ update({...data,worker,area},'settings',t('Settings saved','సేవ్ అయ్యింది'))
+ }
+}
+function monthly(){
+ const selected=sorted().filter(r=>r.date.slice(0,7)===month).reverse()
+ return [headings,...selected.map(r=>fields.map(k=>k==='age'&&r.age!==''?Number(r.age):r[k]))]
+}
+function report(){
+ month=month||today().slice(0,7)
+ $('view').innerHTML='<section class="card"><h2>'+t('Export Excel · Monthly report','ఎక్సెల్ ఎగుమతి · నెలవారీ నివేదిక')+'</h2><p>'+t('One row per visit, including repeat visits. The date selects the month and stays in the register. Headers are in English.','ప్రతి సందర్శనకు ఒక వరుస. మళ్లీ సందర్శించినా కొత్త వరుస వస్తుంది. తేదీ రిజిస్టర్‌లో మాత్రమే ఉంటుంది. శీర్షికలు ఆంగ్లంలో ఉంటాయి.')+'</p>'+input('month',t('Reporting month','నివేదిక నెల'),month,'month','required')+'<div id="preview"></div></section>'
+ function draw(){
+ month=$('month').value;const rows=monthly(),n=rows.length-1
+ $('preview').innerHTML=n?'<div class="stats" style="margin-top:16px">'+stat(n,t('Visits','సందర్శనలు'))+stat(new Set(rows.slice(1).map(r=>r[3].toLowerCase())).size,t('Addresses','చిరునామాలు'))+stat(rows.slice(1).filter(r=>r.some(c=>c==='')).length,t('With blanks','ఖాళీలతో'))+'</div><div class="note">'+t('Review the rows first. This Excel file contains identifiable health information and is NOT encrypted. Use only an approved destination.','వరుసలను సరిచూడండి. ఈ ఎక్సెల్ ఫైల్‌లో వ్యక్తిగత ఆరోగ్య సమాచారం ఉంది. దీనికి పాస్‌వర్డ్ రక్షణ లేదు. అనుమతించిన మార్గంలో మాత్రమే పంపండి.')+'</div>'+btn('export',t('Download Excel (.xlsx)','ఎక్సెల్ డౌన్‌లోడ్ (.xlsx)'),'primary wide')+'<div class="scroll"><table>'+rows.map((row,i)=>'<tr>'+row.map(c=>i?'<td>'+esc(c)+'</td>':'<th>'+esc(c)+'</th>').join('')+'</tr>').join('')+'</table></div>':'<p>'+t('No visits in this month.','ఈ నెలలో సందర్శనలు లేవు.')+'</p>'
+ }
+ $('month').oninput=draw;draw()
+}
+
+async function workbook(rows){
+ const z=await JSZip.loadAsync(template,{base64:true})
+ const path='xl/worksheets/sheet1.xml',xml=await z.file(path).async('string')
+ const col=i=>String.fromCharCode(i+65),lastCell=col(rows[0].length-1)+rows.length
+ const columns=rows[0].map((s,i)=>'<x:col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.min(60,Math.max([24,30,10,37,32,32][i],...rows.slice(0,2000).map(r=>String(r[i]).length+5)))+'" customWidth="1"/>').join('')
+ const cellText=s=>esc(String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/_x([0-9a-f]{4})_/gi,'_x005F_x$1_'))
+ const sheet=rows.map((row,i)=>'<x:row r="'+(i+1)+'" ht="'+(i?24:30)+'" customHeight="1">'+row.map((v,j)=>{
+ const a='<x:c r="'+col(j)+(i+1)+'" s="'+(i?6:3)+'"'
+ return typeof v==='number'?a+'><x:v>'+v+'</x:v></x:c>':a+' t="inlineStr"><x:is><x:t xml:space="preserve">'+cellText(v)+'</x:t></x:is></x:c>'
+ }).join('')+'</x:row>').join('')
+ z.file(path,xml.split('<x:cols>')[0]+'<x:cols>'+columns+'</x:cols><x:sheetData>'+sheet+'</x:sheetData><x:autoFilter ref="A1:'+lastCell+'"/></x:worksheet>')
+ z.file('xl/sharedStrings.xml','<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="0" uniqueCount="0"/>')
+ return z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+}
+function dialog(title,content,label,fn){
+ modal.innerHTML='<h2>'+title+'</h2><form id="dialogForm" autocomplete="off">'+content+'<div id="modalErr" class="error"></div>'+actions(submit(label),btn('close',t('Cancel','రద్దు')))+'</form>'
+ modal.showModal()
+ $('dialogForm').onsubmit=async e=>{e.preventDefault();if(!busy)await fn()}
+}
+function restore(){
+ dialog(t('Restore register','బ్యాకప్ తెరవండి'),'<p>'+t('Restoring replaces all records on this browser. Save a backup of the current register before continuing.','ఇక్కడి రికార్డుల స్థానంలో బ్యాకప్ వస్తుంది. ముందుగా బ్యాకప్ సేవ్ చేయండి.')+'</p>'+input('source',t('Encrypted backup','బ్యాకప్ ఫైల్'),'','file','required')+input('pass',t('Original passphrase','పాత పాస్‌ఫ్రేజ్'),'','password','required')+'<label class="check"><input type="checkbox" required>'+t('Replace this browser’s register','ఈ రిజిస్టర్ స్థానంలో బ్యాకప్ పెట్టండి')+'</label>',t('Restore','తిరిగి తెరవండి'),async()=>{
+ busy=true
+ try{
+ const s=await $('source').files[0].text(),a=await decrypt(s,$('pass').value)
+ if(localStorage.getItem(storeName)!==last)throw Error()
+ localStorage.setItem(storeName,s);last=s;data=a.d;key=a.k;salt=a.s;modal.close();render('home')
+ }catch{$('modalErr').textContent=t('Restore failed. Check file and passphrase.','ఫైల్, పాస్‌ఫ్రేజ్ తనిఖీ చేయండి.')}finally{busy=false}
+ })
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b||busy)return
+ const a=b.dataset.a,r=data?.rows.find(x=>x.id===b.dataset.id)
+ if(a==='close'){modal.close();return}
+ if(a==='delete'){dialog(t('Delete this visit?','ఈ సందర్శన తొలగించాలా?'),'<p>'+esc(r.name)+' · '+display(r.date)+'</p>',t('Delete','తొలగించు'),async()=>{modal.close();await update({...data,rows:data.rows.filter(x=>x!==r)},'records',t('Visit deleted','తొలగించారు'))});return}
+ if(dirty&&!confirm(t('Discard unsaved changes?','సేవ్ చేయని మార్పులను తీసివేయాలా?')))return
+ if(a==='language'){te=!te;render(tab,tab==='new'?editState:undefined);return}
+ if(a==='lock')return lock()
+ if(a==='demo')return sample()
+ if(a==='restore')return restore()
+ if(a==='same')return render('new',{same:r})
+ if(a==='edit'||a==='repeat')return render('new',a==='edit'?{edit:r}:{prior:r})
+ if(a==='due')return render('records',true)
+ if(a==='backup')return file('ASHA-backup-'+today()+'.json',new Blob([last],{type:'application/json'}))
+ if(a==='export'){
+ busy=true;b.disabled=true
+ const tag=(demo?'SAMPLE-':'')+'ASHA-'+month+'.xlsx'
+ try{file(tag,await workbook(monthly()))}catch{err(t('Excel generation failed. Try again.','ఎక్సెల్ తయారు కాలేదు. మళ్లీ ప్రయత్నించండి.'))}finally{busy=false;b.disabled=false}
+ return
+ }
+ render(a)
+})
+modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
+render('gate')
+</script></body></html>
+
+

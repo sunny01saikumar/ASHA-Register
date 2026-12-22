@@ -1,0 +1,51 @@
+# ASHA Register
+
+An offline, English and Telugu household visit register. A worker records each visit once and exports a monthly Excel file. The Android and browser editions each store their own records. Neither automatically uploads patient information.
+
+**Development prototype.** Try the fictional practice register first. Physical Android device testing, security review and departmental approval are still pending. Keep real patient records, backups, credentials and signing material out of this repository.
+
+## Downloads
+
+- [Android 1.1 APK with local SQLite storage](downloads/ASHA-Register-Local.apk) · Android 8 or later with a current Android System WebView
+- [Standalone browser edition](AshaRegister/ASHA%20Register.html) · use **Download raw file** and open the downloaded HTML in Chrome or Edge
+- [Blank Excel template](downloads/ASHA%20Register%20Template.xlsx)
+
+The older APK is archived in [downloads/archive](downloads/archive). Back up your existing register before updating. Uninstalling the app can erase local data.
+
+## Record a visit
+
+1. Open the app and select **Try sample register** or create a local register using a worker code, village and passphrase. Android also asks for a worker name.
+2. Choose **New visit**. Use **Same home** to reuse the address or **Revisit** to start another visit for a person. Record current details each time.
+3. Choose **Excel**, select the reporting month, review the rows and download the workbook. Each visit gets its own row, including repeat visits.
+
+The six export columns are Name, Father/Husband Name, Age, Address, Disease and Medicine. The visit date selects the month but stays in the app.
+
+**Excel exports are unencrypted.** Only use approved storage and sharing channels. Use **Settings** to save encrypted backups. Restoring a backup replaces the current register and requires the original passphrase. Keep a copy of that passphrase in a safe place.
+
+## Screens
+
+Mobile browser previews with fictional data
+
+<img src="docs/android-mobile.png" width="300" alt="Telugu dashboard"> <img src="docs/android-form.png" width="300" alt="Telugu visit form">
+
+## Build from source
+
+The ready-to-use HTML and APK are included. For development on Windows, use PowerShell 7 and Node.js 22 or later.
+
+~~~powershell
+cd AshaRegister
+npm ci --ignore-scripts
+npm run build
+cd ../AshaAndroid
+./build.ps1
+~~~
+
+The browser build uses layout.txt, JSZip and the included base workbook. The optional template.mjs and blank.mjs scripts require @oai/artifact-tool only when regenerating the base workbook or blank template.
+
+The Android build expects JDK 21 on PATH and the Android SDK under the Windows user profile with platform 35 and Build Tools 36.0.0. It packages the web interface with native SQLite and Android file picker support. The output is AshaAndroid/build/ASHA-Register.apk. A fresh build creates its own local signing key. Updating an existing installation requires its original signing key. Keep that key private and backed up separately.
+
+## Database and verification
+
+- [Local PostgreSQL development setup](AshaDatabase/README.md) includes the schema, monthly query and transaction-based tests. The PostgreSQL database is independent of the phone and browser. No cloud hosting or sync is configured.
+- The PowerShell scripts in tests use Chrome and a matching ChromeDriver. Pass the executable path with -DriverPath. They use fictional data and simulate Android storage and file handling. Test native functions on an actual device before deployment.
+- The browser and Android builds use JSZip 3.10.1. License text is embedded in the HTML files.

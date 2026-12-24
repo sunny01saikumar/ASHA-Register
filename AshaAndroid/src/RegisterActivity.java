@@ -80,7 +80,7 @@ public final class RegisterActivity extends Activity {
 
     public final class Files {
         @JavascriptInterface public void save(String name,String payload){
-            if(name==null || payload==null || !name.matches("(SAMPLE-)?ASHA-[0-9]{4}-[0-9]{2}\\.xlsx|ASHA-backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.json"))return;
+            if(name==null || payload==null || !name.matches("(SAMPLE-)?ASHA-(?:[a-z]+-)?(?:all|[0-9]{4}-[0-9]{2})\\.xlsx|ASHA-backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.json"))return;
             try{
                 final byte[] bytes=Base64.decode(payload,Base64.NO_WRAP);
                 runOnUiThread(()->{
@@ -135,5 +135,6 @@ public final class RegisterActivity extends Activity {
         export=null;io.shutdown();view.removeJavascriptInterface("RegisterFiles");view.removeJavascriptInterface("RegisterDB");view.destroy();registerStore.close();super.onDestroy();
     }
 }
+
 
 

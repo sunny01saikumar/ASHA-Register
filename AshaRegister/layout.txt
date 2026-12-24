@@ -3,7 +3,7 @@
 @media(max-width:650px){.wrap{padding:11px 0}.brand{font-size:18px;gap:6px}.logo{width:32px;height:32px;border-radius:10px;font-size:23px}.wrap button{padding:8px;font-size:13px;min-height:39px}.row{gap:6px}nav button{font-size:14px;padding:11px 10px}.stat{padding:12px}.stat strong{font-size:27px}.stat small{font-size:13px}.stats{gap:7px}.card,.hero,.gate .hero{padding:18px}.hero p,.hero .actions{max-width:none}.hero h1{max-width:75%}.hero svg{height:92px;top:3px;width:30%}.hero p{margin-top:18px}.hero .actions button{flex:1}.pair{grid-template-columns:1fr;gap:0}main{padding-top:14px}h2{font-size:21px}.entry button{font-size:14px;padding:9px}label{margin-top:12px}}
 .hero button:not(.bright){color:#09584d}nav button{flex:1 0 auto} @media(max-width:520px){nav{flex-wrap:wrap;overflow:visible}nav button{padding:8px 7px;min-height:40px;font-size:13px;border-radius:9px}.hero .eyebrow{max-width:70%}} .welcome{display:grid;grid-template-columns:1fr 1fr;align-items:center;background:#0b635a;border-radius:26px;overflow:hidden;margin:18px auto;max-width:920px;box-shadow:0 8px 35px #183e3910}.intro{padding:30px;color:#fff}.intro svg{display:block;width:85%;margin:0 auto 30px}.intro p{color:#d9f4ee}.access{margin:0;border:none;border-radius:0;padding:34px}.access h2{font-size:28px}.access .check{font-size:14px;font-weight:500}.hint{font-size:14px;margin:15px 0}.secondary{margin-top:12px;background:#eaf7f2;color:#0b635a;border-color:#c0e5dc}.extras{margin-top:12px}.extras button{font-size:14px;color:#12665e;padding:7px}.safe{text-align:center;font-size:14px}.access input{background:#fbfdfc}.access input:focus{outline:2px solid #168e7f;outline-offset:1px}
 @media(max-width:700px){.welcome{display:block;max-width:485px;margin-top:0}.intro{padding:19px 20px}.intro svg{float:right;width:27%;max-width:108px;margin:0}.intro .eyebrow{display:none}.intro h1{font-size:23px}.intro p{font-size:14px;margin:5px 0 0;max-width:72%}.access{padding:18px 20px}.access h2{font-size:23px}.extras{gap:3px}.extras button{font-size:13px}.access label{margin-top:10px}}
-</style></head><body><header><div class="wrap"><div class="brand"><span class="logo">+</span> ASHA Register</div><div class="row" id="controls"></div></div><nav></nav></header><main></main><footer></footer><dialog id="modal"></dialog><div id="toast" role="status"></div>
+/*CARE_STYLE*/</style></head><body><header><div class="wrap"><div class="brand"><span class="logo">+</span> ASHA Register</div><div class="row" id="controls"></div></div><nav></nav></header><main></main><footer></footer><dialog id="modal"></dialog><div id="toast" role="status"></div>
 <script>/*ZIP_LIBRARY*/</script>
 <script>
 'use strict'
@@ -15,7 +15,7 @@ const today=()=>{const d=new Date();return new Date(+d-d.getTimezoneOffset()*600
 const offset=n=>{let d=new Date(today()+'T12:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 const display=d=>new Date(d+'T12:00').toLocaleDateString(te?'te-IN':'en-GB',{year:'numeric',month:'short',day:'numeric'})
 const headings=['Name','Father/Husband Name','Age','Address','Disease','Medicine']
-const btn=(a,s,c='',id='')=>'<button type="button" data-a="'+a+'" data-id="'+id+'" class="'+c+'">'+s+'</button>'
+const btn=(a,s,c='',id='')=>'<button type="button" data-a="'+a+'" data-id="'+esc(id)+'" class="'+c+'">'+s+'</button>'
 const submit=s=>'<button type="submit" class="primary">'+s+'</button>'
 const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>'
 const input=(id,label,value='',type='text',attrs='')=>'<label>'+label+'<input id="'+id+'" name="'+id+'" value="'+esc(value)+'" type="'+type+'" '+attrs+'></label>'
@@ -53,18 +53,18 @@ function timeout(){
  if(data&&!demo)lockTimer=setTimeout(()=>busy?timeout():lock(),300000)
 }
 for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,timeout,{passive:true})
-function lock(){
+function lock(){resetCare();
  editState={};data=key=null;salt='';demo=false;dirty=false;last=null;month='';modal.close();modal.replaceChildren();$('toast').textContent='';render('gate')
 }
 window.addEventListener('pagehide',()=>{if(data)lock()})
 function render(dest,content){
- if(dest!=='new')editState={};tab=dest;dirty=false;timeout()
+ if(!Object.hasOwn(careNames,dest))careState={};if(dest!=='new')editState={};tab=dest;dirty=false;timeout()
  document.documentElement.lang=te?'te':'en'
  $('controls').innerHTML=btn('language',te?'English':'తెలుగు','pill')+(data?btn('lock',demo?t('Exit demo','ముగించు'):t('Lock','లాక్')):'')
- document.querySelector('nav').innerHTML=data?[['home',t('Today','నేడు')],['new',t('New visit','సందర్శన')],['records',t('Records','రికార్డులు')],['report',t('Excel','ఎక్సెల్')],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):''
+ document.querySelector('nav').innerHTML=data?[['home',t('Home','హోమ్')],['new',t('New visit','సందర్శన')],['records',t('Records','రికార్డులు')],['report',t('Excel','ఎక్సెల్')],['calendar',cname('calendar')],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):''
  document.querySelector('footer').textContent=t('Offline prototype · No automatic submission or cloud sync','ఆఫ్‌లైన్ నమూనా · ఆటోమేటిక్ పంపకం లేదు')
  main.innerHTML=(demo?'<div class="note">'+t('Practice only. Fictional entries disappear when you exit.','సాధన కోసం మాత్రమే. బయటకు వస్తే వివరాలు తొలగిపోతాయి.')+'</div>':'')+'<div id="view"></div><div id="error" class="error" role="alert"></div>'
- ;({gate,home,new:visit,records,report,settings}[dest])(content);scrollTo(0,0)
+ lastExport=null;if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);scrollTo(0,0)
 }
 const legacyStore='asha-person-v1'
 let storeName=legacyStore,signup=false
@@ -129,7 +129,7 @@ function gate(create=false){
 
 function sample(){
  demo=true;data={worker:'ASHA-01',area:'Sample village',fields:[],rows:[0,1,2,3,4].map(i=>({id:String(i),person:String(i),name:['Sample A','Sample B','Sample C','Sample D','Sample E'][i],relative:'Example '+(i+1),age:25+i,address:'House '+(i+1)+', Sample village',disease:'Sample entry',medicine:'Example only',date:offset(-i),next:i===2?today():i===4?offset(3):''}))}
- render('home')
+ sampleCare();render('home')
 }
 const rowKey=r=>r.person
 const sorted=()=>[...data.rows].sort((a,b)=>b.date.localeCompare(a.date))
@@ -140,10 +140,7 @@ function follow(){
 function entry(r,upcoming=false){
  return '<div class="between entry"><div><b>'+esc(r.name)+' · '+esc(r.age)+'</b><small>'+esc(r.relative)+' · '+display(r.date)+'</small><small>'+esc(r.address)+'</small>'+(r.next?'<span class="tag '+(r.next<=today()?'late':'')+'">'+t('Next','తదుపరి')+' '+display(r.next)+'</span>':'')+'</div><div class="actions">'+(upcoming?'':btn('edit',t('Edit','మార్చు'),'',r.id))+btn('repeat',t('Revisit','మళ్లీ'),'pill',r.id)+btn('same',t('Same home','అదే ఇల్లు'),'',r.id)+'</div></div>'
 }
-function home(saved){
- let rows=sorted(),due=follow(),current=rows.filter(r=>r.date.startsWith(today().slice(0,7)))
- $('view').innerHTML=(saved?'<div class="card"><h2>✓ '+t('Visit saved','నమోదైంది')+'</h2>'+actions(btn('same',t('＋ Person at same address','＋ అదే ఇంట్లో మరొకరు'),'primary',saved.id),btn('new',t('Next home →','తదుపరి ఇల్లు →')))+'</div>':'')+'<div class="hero">'+art+'<div class="eyebrow">'+esc(data.worker)+' · '+display(today())+'</div><h1>'+esc(data.area)+'</h1><p>'+t('Add a person or look up an earlier visit.','కొత్త వ్యక్తిని నమోదు చేయండి లేదా పాత సందర్శన వెతకండి.')+'</p>'+actions(btn('new',t('＋ New visit','＋ సందర్శన'),'bright'),btn('records',t('Find a person','వ్యక్తిని వెతకండి')),btn('report',t('↓ Export Excel','↓ ఎక్సెల్ ఎగుమతి'),'wide'))+'</div><div class="stats">'+stat(rows.filter(r=>r.date===today()).length,t('Today','ఈ రోజు'))+stat(current.length,t('This month','ఈ నెల'))+stat(due.filter(r=>r.next<=today()).length,t('Due now','పెండింగ్'))+'</div><section class="card"><h2>'+t('Follow-ups','మళ్లీ సందర్శించాలి')+'</h2>'+(due.slice(0,5).map(r=>entry(r,true)).join('')||'<p>'+t('No follow-ups scheduled.','మళ్లీ సందర్శనలు లేవు.')+'</p>')+(due.length>5?btn('due',t('View all','అన్నీ చూడండి')):'')+'</section><section class="card"><div class="between"><h2>'+t('Recent visits','ఇటీవలి సందర్శనలు')+'</h2>'+btn('report',t('Monthly Excel →','నెలవారీ ఎక్సెల్ →'),'pill')+'</div>'+rows.slice(0,5).map(r=>entry(r)).join('')+'</section>'
-}
+/*CARE_MODULE*/
 function records(dueOnly=false){
  $('view').innerHTML='<section class="card"><div class="between"><h2>'+t('Visit register','సందర్శన రిజిస్టర్')+'</h2>'+btn('new',t('＋ Visit','＋ సందర్శన'),'primary')+'</div>'+input('search',t('Search person, father, husband or address','పేరు, తండ్రి, భర్త లేదా చిరునామాతో వెతకండి'),'','search','autocomplete="off"')+'<label class="check"><input type="checkbox" id="dueOnly" '+(dueOnly?'checked':'')+'>'+t('Latest scheduled visits only','తదుపరి సందర్శనలు మాత్రమే')+'</label><div id="list"></div></section>'
  function draw(){const q=$('search').value.toLowerCase().trim();$('list').innerHTML=($('dueOnly').checked?follow():sorted()).filter(r=>[r.name,r.relative,r.address].join(' ').toLowerCase().includes(q)).map(r=>entry(r)).join('')||'<p>'+t('No matching visits.','రికార్డులు లేవు.')+'</p>'}
@@ -157,13 +154,13 @@ function visit(arg={}){
  editState=arg
  const old=arg.edit,prior=arg.prior||old||{},r=old||{},L=labels()
  const areaField=(i,value)=>'<label>'+L[i]+'<textarea rows="2" maxlength="350" name="'+fields[i]+'" id="'+fields[i]+'" '+(i===3?'required':'')+'>'+esc(value)+'</textarea></label>'
- $('view').innerHTML='<section class="card"><h2>'+t(old?'Edit visit':arg.prior?'Repeat visit':arg.same?'Another person at this address':'New visit',old?'సందర్శన మార్చు':arg.prior?'మళ్లీ సందర్శన':arg.same?'అదే ఇంట్లో మరొకరు':'కొత్త సందర్శన')+'</h2><p>'+t('Record only details provided for this visit. Leave unknown information blank.','ఈ సందర్శనలో తెలిపిన వివరాలు మాత్రమే నమోదు చేయండి. తెలియని వివరాలను ఖాళీగా ఉంచండి.')+'</p><form id="entry" autocomplete="off" spellcheck="false">'+pair(input('date',t('Visit date','సందర్శన తేదీ'),r.date||arg.same?.date||today(),'date','required max="'+today()+'" min="2000-01-01"'),input('name',L[0],prior.name||'','text','required maxlength="100"'))+pair(input('relative',L[1],prior.relative||'','text','maxlength="100"'),input('age',L[2],r.age??'','number','min="0" max="130" step="1" inputmode="numeric"'))+areaField(3,prior.address||arg.same?.address||'')+pair(areaField(4,r.disease||''),areaField(5,r.medicine||''))+input('next',t('Next visit · optional, kept in app','తదుపరి సందర్శన · ఐచ్ఛికం'),r.next||'','date','max="2100-12-31"')+actions(submit(t('Save visit','నమోదు చేయండి')),btn('home',t('Cancel','రద్దు')),old?btn('delete',t('Delete','తొలగించు'),'danger',old.id):'')+'</form></section>'
+ $('view').innerHTML='<section class="card"><h2>'+t(old?'Edit visit':arg.prior?'Repeat visit':arg.same?'Another person at this address':'New visit',old?'సందర్శన మార్చు':arg.prior?'మళ్లీ సందర్శన':arg.same?'అదే ఇంట్లో మరొకరు':'కొత్త సందర్శన')+'</h2><p>'+t('Record only details provided for this visit. Leave unknown information blank.','ఈ సందర్శనలో తెలిపిన వివరాలు మాత్రమే నమోదు చేయండి. తెలియని వివరాలను ఖాళీగా ఉంచండి.')+'</p><form id="entry" autocomplete="off" spellcheck="false">'+pair(input('date',t('Visit date','సందర్శన తేదీ'),r.date||arg.same?.date||today(),'date','required max="'+today()+'" min="2000-01-01"'),input('name',L[0],prior.name||'','text','required maxlength="100"'))+pair(input('relative',L[1],prior.relative||'','text','maxlength="100"'),input('age',L[2],r.age??'','number','min="0" max="130" step="1" inputmode="numeric"'))+areaField(3,prior.address||arg.same?.address||'')+pair(input('village',t('Village / area','గ్రామం / ప్రాంతం'),prior.village||arg.same?.village||data.area,'text','maxlength=120'),input('family',t('Family code (optional)','కుటుంబ కోడ్ (ఐచ్ఛికం)'),prior.family||arg.same?.family||'','text','maxlength=60'))+pair(areaField(4,r.disease||''),areaField(5,r.medicine||''))+input('next',t('Next visit · optional, kept in app','తదుపరి సందర్శన · ఐచ్ఛికం'),r.next||'','date','max="2100-12-31"')+actions(submit(t('Save visit','నమోదు చేయండి')),btn('home',t('Cancel','రద్దు')),old?btn('delete',t('Delete','తొలగించు'),'danger',old.id):'')+'</form></section>'
  const form=$('entry')
  form.oninput=()=>dirty=true
  form.onsubmit=async e=>{
  e.preventDefault();if(busy)return
  const a=Object.fromEntries(new FormData(form))
- const row={id:r.id||encode(bytes(12)),person:prior.person||encode(bytes(12)),date:a.date,next:a.next}
+ const row={id:r.id||encode(bytes(12)),person:prior.person||encode(bytes(12)),date:a.date,next:a.next,village:a.village.trim(),family:a.family.trim()}
  for(const k of fields)row[k]=a[k].trim()
  if(!row.name||!row.address)return err(t('Enter name and address.','పేరు మరియు చిరునామా నమోదు చేయండి.'))
  if(row.next&&row.next<=row.date)return err(t('Choose a next visit after the visit date.','తదుపరి తేదీ సందర్శన తర్వాత ఉండాలి.'))
@@ -204,7 +201,7 @@ async function workbook(rows){
  const z=await JSZip.loadAsync(template,{base64:true})
  const path='xl/worksheets/sheet1.xml',xml=await z.file(path).async('string')
  const col=i=>String.fromCharCode(i+65),lastCell=col(rows[0].length-1)+rows.length
- const columns=rows[0].map((s,i)=>'<x:col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.min(60,Math.max([24,30,10,37,32,32][i],...rows.slice(0,2000).map(r=>String(r[i]).length+5)))+'" customWidth="1"/>').join('')
+ const columns=rows[0].map((s,i)=>'<x:col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.min(60,Math.max(([24,30,10,37,32,32][i]||24),String(s).length+5,...rows.slice(0,2000).map(r=>String(r[i]).length+5)))+'" customWidth="1"/>').join('')
  const cellText=s=>esc(String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/_x([0-9a-f]{4})_/gi,'_x005F_x$1_'))
  const sheet=rows.map((row,i)=>'<x:row r="'+(i+1)+'" ht="'+(i?24:30)+'" customHeight="1">'+row.map((v,j)=>{
  const a='<x:c r="'+col(j)+(i+1)+'" s="'+(i?6:3)+'"'
@@ -240,7 +237,8 @@ document.addEventListener('click',async e=>{
  if(a==='close'){modal.close();return}
  if(a==='delete'){dialog(t('Delete this visit?','ఈ సందర్శన తొలగించాలా?'),'<p>'+esc(r.name)+' · '+display(r.date)+'</p>',t('Delete','తొలగించు'),async()=>{modal.close();await update({...data,rows:data.rows.filter(x=>x!==r)},'records',t('Visit deleted','తొలగించారు'))});return}
  if(dirty&&!confirm(t('Discard unsaved changes?','సేవ్ చేయని మార్పులను తీసివేయాలా?')))return
- if(a==='language'){te=!te;render(tab,tab==='new'?editState:tab==='gate'?signup:undefined);return}
+ if(data&&careClick(a,b.dataset.id,r))return
+ if(a==='language'){te=!te;render(tab,tab==='new'?editState:tab==='gate'?signup:Object.hasOwn(careNames,tab)?careState:undefined);return}
  if(a==='signup'||a==='login'){render('gate',a==='signup');return}
  if(a==='lock')return lock()
  if(a==='demo')return sample()

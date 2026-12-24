@@ -19,12 +19,19 @@ async function openLocal(text,pw){
  const k=await derive(pw,a.salt)
  const profile=await openRecord(k,a.revision+'/profile',a.profile)
  if(profile.total!==a.visits.length)throw Error()
- const rows=await Promise.all(a.visits.map((s,i)=>openRecord(k,a.revision+'/'+i,s)))
+ const records=await Promise.all(a.visits.map((s,i)=>openRecord(k,a.revision+'/'+i,s)))
+ const rows=[],modules={}
+ for(const r of records){
+ if(Object.hasOwn(spec,r.moduleName))(modules[r.moduleName]??=[]).push(r.record)
+ else rows.push(r)
+ }
+ profile.modules=modules
  delete profile.total
  return {k,s:a.salt,d:{...profile,rows}}
 }
 async function saveLocal(next,k,s){
- const revision=encode(bytes(16)),{rows,...profile}=next
+ const revision=encode(bytes(16)),{rows:visits,modules={},...profile}=next
+ const rows=[...visits,...Object.entries(modules).flatMap(([moduleName,list])=>list.map(record=>({moduleName,record})))]
  const snapshot={version:2,revision,salt:s,profile:await sealRecord(k,revision+'/profile',{...profile,total:rows.length}),
  visits:await Promise.all(rows.map((r,i)=>sealRecord(k,revision+'/'+i,r)))}
  const value=JSON.stringify(snapshot)

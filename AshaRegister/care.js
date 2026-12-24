@@ -144,6 +144,7 @@ function careForm(k,{old,prior}){
  const del=t('Delete','తొలగించు')
  $('view').innerHTML=heading(k,btn(k,t('Back','వెనక్కి')))+'<section class="card">'+notice(t('* Required. Use documented information only. Leave unknown details blank.','* తప్పనిసరి. నమోదైన సమాచారం మాత్రమే వాడండి. తెలియని వివరాలు ఖాళీగా ఉంచండి.'))+'<form id="careForm" class="dashform" autocomplete="off" spellcheck="false">'+sections.map(([a,b,title])=>'<fieldset><legend>'+title+'</legend><div class="pair">'+fields.slice(a,b).map(f=>careInput(f,x)).join('')+'</div></fieldset>').join('')+actions(submit(t('Save entry','నమోదు సేవ్ చేయండి')),btn(k,t('Cancel','రద్దు')),(old?btn('removeCare',del,'danger'):''))+'</form></section>'
  const form=$('careForm')
+ if(k==='vaccination'&&!demo)vWorkerButton(old)
  const others=rows.filter(r=>r!==old)
  const commit=list=>k==='medicine'&&stock(list).some(row=>row[3]<0)?err(t('Insufficient stock for this batch and unit.','ఈ బ్యాచ్, యూనిట్‌కు తగిన నిల్వ లేదు.')):applyRows(k,list)
  if(old)form.querySelector('[data-a=removeCare]').onclick=e=>{e.stopPropagation();dialog(t('Delete this entry?','ఈ నమోదు తొలగించాలా?'),'<p>'+esc(old.name||old.date)+'</p>',del,async()=>{modal.close();await commit(others)})}
@@ -272,9 +273,10 @@ function sampleCare(){
 
 // Keep partially completed entries in memory across language changes.
 function translateEntry(){
- const form=$('entry')||$('careForm')||$('login')||$('settings')
+ const form=$('shotForm')||$('entry')||$('careForm')||$('login')||$('settings')
  if(!form||form.tagName!=='FORM')return false
  const before=dirty,y=scrollY
+ const files=['certificate','receipt'].map(id=>[id,$(id)?.files])
  const values=Array.from(form.elements).filter(el=>el.id&&el.type!=='file').map(el=>[el.id,el.value,el.checked])
  te=!te
  render(tab,tab==='gate'?signup:tab==='new'?editState:careState)
@@ -284,6 +286,7 @@ function translateEntry(){
   if(el.type==='checkbox'||el.type==='radio')el.checked=checked
   else if(el.tagName!=='BUTTON')el.value=v
  }
+ for(const [id,list] of files)if(list?.length&&$(id))$(id).files=list
  if($('role_family'))refreshRole()
  if($('showPW'))$('showPW').dispatchEvent(new Event('change'))
  dirty=before

@@ -86,16 +86,52 @@ assert(diaryRows()[0].title==='Updated','edit')
 for(te of [false,true])for(const k of Object.keys(diaryNav())){render(k);assert(document.documentElement.scrollWidth<=375,k+' overflow')}
 lock();await auth('asha01');assert(!personal()&&!getRows('diary').length&&data.rows.length===1,'worker separated')
 lock();await auth('family01');assert(personal()&&diaryRows().length===1&&!data.rows.length,'reopen family')
+te=false;render('vaccines');click('vChild')
+set('kidName','Test Kid');set('kidDob',offset(-43));$('kidJE').checked=true;$('dialogForm').requestSubmit();await pause()
+assert(vKids().length===1&&vSchedule(vKids()[0]).length===27,'schedule count '+vSchedule(vKids()[0]).length)
+assert(vShift('2024-02-29',12)==='2025-02-28'&&vShift('2024-05-31',9)==='2025-02-28','leap')
+assert(vSchedule(vKids()[0]).find(r=>r.code==='OPV1').status==='review','past review')
+assert(vName('PCVb')==='PCV booster','booster')
+click('vDose');set('givenDate',offset(-42));set('clinic','Test')
+function attach(id,f){const d=new DataTransfer();d.items.add(f);$(id).files=d.files}
+attach('certificate',new File(['%PDF-1.4 fictional'],'file.pdf'));click('language');click('language')
+$('shotForm').requestSubmit();await new Promise(r=>setTimeout(r,120));await pause()
+assert(vShots()[0]?.cert.ext==='pdf','attachment')
+let downloaded;file=async(name,blob)=>{downloaded=new File([blob],name)}
+await vCard(vKids()[0]);assert(downloaded.name==='ASHA-card.png'&&downloaded.size>10000,'card')
+await vICS(vKids()[0]);const calendar=await downloaded.text();assert(calendar.includes('BEGIN:VALARM')&&!calendar.includes('Test Kid'),'calendar')
+for(te of [false,true]){render('vaccines');assert(document.documentElement.scrollWidth<=375,'overflow calendar');click('vDose');assert(document.documentElement.scrollWidth<=375,'overflow dose')}
+te=false;lock();await auth('asha01');render('vaccination');click('addCare')
+for(const [k,v] of Object.entries({name:'Test Kid',relative:'Adult',dob:offset(-43),vaccine:'BCG',dose:'1',state:'1',given:offset(-42)}))set('care_'+k,v)
+$('careForm').requestSubmit();await pause()
+const wr=getRows('vaccination').find(r=>r.name==='Test Kid');assert(wr,'worker record')
+render('vaccination',{form:true,old:wr});click('signDose');set('signedDose','BCG');$('dialogForm').requestSubmit();await pause()
+assert(downloaded.name==='ASHA-dose.json','signed file')
+const signed=downloaded
+lock();await auth('family01');render('vaccines');click('vDose')
+const proof=JSON.parse(await signed.text());proof.body=proof.body.replace('Test Kid','Test KID')
+attach('receipt',new File([JSON.stringify(proof)],'bad.json'));await vVerify(vKids()[0],vShots()[0]);assert(!modal.open&&$('error').textContent,'reject tamper')
+attach('receipt',signed);await vVerify(vKids()[0],vShots()[0]);assert(modal.open,'check signature')
+$('checkedCode').checked=true;$('dialogForm').requestSubmit();await pause()
+assert(vShots()[0]?.review,'reviewed')
+render('journal');click('editNote');$('careForm').requestSubmit();await pause();assert(vShots()[0].review,'retained shots')
 render('account');let savedFile;file=async(name,blob)=>{savedFile=new File([blob],name)}
 click('backup');await pause();assert(savedFile,'backup family')
 lock();restore();let files=new DataTransfer();files.items.add(savedFile);$('source').files=files.files;set('restoreUser','copyfamily');set('pass',password);$('dialogForm').requestSubmit();await pause();assert(personal()&&diaryRows().length===1,'restore family')
-click('journal');click('editNote');click('eraseNote');$('dialogForm').requestSubmit();await pause();assert(!diaryRows().length,'delete family')
-lock();te=false;click('diaryDemo');return 'PASS'
+assert(vShots()[0]?.review&&vKids().length===1,'vaccine restore');click('journal');click('editNote');click('eraseNote');$('dialogForm').requestSubmit();await pause();assert(!diaryRows().length,'delete family')
+te=false;render('vaccines');click('vChild');set('kidName','Second');set('kidDob',offset(-2));$('dialogForm').requestSubmit();await pause()
+assert(vKids().length===2&&vShots().length===1&&vSchedule(vKids()[0]).every(r=>!r.shot.id),'separate')
+document.querySelector('[data-a=vChild][data-id]:not([data-id=""])').click()
+click('vDeleteChild');$('dialogForm').requestSubmit();await pause();assert(vKids().length===1&&vKids()[0].name==='Test Kid','remove child')
+const fake=[];window.RegisterFiles={enabled:()=>true,allowed:()=>true,remind:(...args)=>fake.push(args)}
+vRefresh();assert(fake.length===1&&fake[0][1].includes(today())&&!fake[0][1].includes('Kid'),'local alerts')
+delete window.RegisterFiles
+return 'PASS'
 '@
 Run-PageTest 'scrollTo(0,125)'
 Start-Sleep -Milliseconds 600
 
-Run-PageTest 'lock();te=true;render("gate",true);document.getElementById("role_family").click();scrollTo(0,150)'
+Run-PageTest 'te=true;render("vaccines");scrollTo(0,400)'
 Start-Sleep -Milliseconds 500
 
 if($result -ne "PASS"){throw $result};Write-Output "$target passed"

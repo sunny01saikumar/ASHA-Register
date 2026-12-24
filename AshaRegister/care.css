@@ -67,3 +67,17 @@
 .diaryCard .tools{margin-top:9px}
 .attentionText{font-weight:700;color:#9c4606}
 @media(max-width:680px){nav:has([data-a=journal]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important}.diaryCard{gap:9px}.diaryCard h3{font-size:17px}.familyHero .actions{max-width:100%}.roles label>span{font-size:14px}}
+.vBanner,.vDose{display:flex;gap:14px;align-items:center;overflow-wrap:anywhere}
+.vBanner>div,.vDose>div{min-width:0;flex:1}
+.vBanner{background:linear-gradient(115deg,#f4f1ff,#fff);border:1px solid #ded6f6;padding:17px}
+.vBanner h3,.vSummary h3{margin:0}
+.vSummary{background:#eaf6f2;padding:17px;border-radius:16px;margin-bottom:16px}
+.vSummary .track{background:#cbe5db}
+.vDose{padding:16px 0;border-bottom:1px solid #dce8e5}
+.vDose small{display:block;margin:6px 0}
+.vTag{display:inline-block;font-size:13px;font-weight:650;border-radius:14px;padding:4px 10px;background:#edf2f6;color:#3b5864}
+.vTag.review{color:#973911;background:#fff0da}
+.vTag.soon,.vTag.now{color:#453682;background:#eee9ff}
+.vTag.given{color:#0e634d;background:#ddf5ec}
+#shotForm input[type=file],#receipt{max-width:100%;font-size:14px}
+@media(max-width:680px){nav:has([data-a=vaccines]) button:first-child{grid-column:1/-1}.vBanner,.vDose{gap:8px}.vSummary{padding:12px}.vBanner h3{font-size:16px}}

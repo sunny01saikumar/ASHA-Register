@@ -22,7 +22,7 @@ async function openLocal(text,pw){
  const records=await Promise.all(a.visits.map((s,i)=>openRecord(k,a.revision+'/'+i,s)))
  const rows=[],modules={}
  for(const r of records){
- if(r.moduleName==='diary'||Object.hasOwn(spec,r.moduleName))(modules[r.moduleName]??=[]).push(r.record)
+ if(['diary','children','shots'].includes(r.moduleName)||Object.hasOwn(spec,r.moduleName))(modules[r.moduleName]??=[]).push(r.record)
  else rows.push(r)
  }
  profile.modules=modules

@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Force -Path build\classes,build\dex,signing | Out-
 Assert-ToolSuccess
 & "$tools\aapt2.exe" link -I $platform --manifest AndroidManifest.xml -A assets -o build\unsigned.apk build\resources.zip
 Assert-ToolSuccess
-javac -encoding UTF-8 --release 8 -classpath $platform -d build\classes src\RegisterActivity.java src\RegisterStore.java
+javac -encoding UTF-8 --release 8 -classpath $platform -d build\classes src\RegisterActivity.java src\RegisterStore.java src\ReviewAlarm.java
 Assert-ToolSuccess
 jar cf build\classes.jar -C build\classes .
 Assert-ToolSuccess
@@ -41,5 +41,3 @@ try{
 java -jar "$tools\lib\apksigner.jar" verify --verbose build\ASHA-Register.apk
 Assert-ToolSuccess
 & "$tools\aapt.exe" dump badging build\ASHA-Register.apk | Select-Object -First 10
-
-

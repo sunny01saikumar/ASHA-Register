@@ -11,11 +11,12 @@ const hashes = scripts.map(([, source]) =>
   "'sha256-" + createHash('sha256').update(source).digest('base64') + "'")
 const policy = [
   "default-src 'none'", 'script-src ' + hashes.join(' '),
-  "style-src 'unsafe-inline'", 'img-src data:', "connect-src 'none'",
+  "style-src 'unsafe-inline'", 'img-src data:', "worker-src 'self'", "connect-src 'self'",
   "form-action 'none'", "base-uri 'none'", "object-src 'none'"
 ].join('; ')
 const outputHtml = html.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="'+policy+'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">')
 fs.mkdirSync(output,{recursive:true})
-if (fs.readdirSync(output).some(name=>name!=='index.html')) throw Error('Unexpected files in dist')
+if (fs.readdirSync(output).some(name=>!['index.html','alerts.js'].includes(name))) throw Error('Unexpected files in dist')
 fs.writeFileSync(path.join(output,'index.html'),outputHtml)
+fs.copyFileSync(path.join(root,'AshaRegister','alerts.js'),path.join(output,'alerts.js'))
 console.log('Prepared browser edition in dist/index.html')

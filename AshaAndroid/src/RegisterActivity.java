@@ -79,14 +79,24 @@ public final class RegisterActivity extends Activity {
     }
 
     public final class Files {
+        @JavascriptInterface public boolean allowed(){return ReviewAlarm.allowed(RegisterActivity.this);}
+        @JavascriptInterface public boolean enabled(String id){return ReviewAlarm.enabled(RegisterActivity.this,id);}
+        @JavascriptInterface public void remind(String id,String dates,boolean telugu,boolean ask){
+            runOnUiThread(()->{
+                if(isFinishing()||isDestroyed())return;
+                ReviewAlarm.save(RegisterActivity.this,id,dates,telugu);
+                if(ask&&!"off".equals(dates)&&android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},55);
+            });
+        }
         @JavascriptInterface public void save(String name,String payload){
-            if(name==null || payload==null || !name.matches("(SAMPLE-)?ASHA-(?:[a-z]+-)?(?:all|[0-9]{4}-[0-9]{2})\\.xlsx|ASHA-backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.json"))return;
+            if(name==null || payload==null || !name.matches("ASHA-(?:card[.]png|calendar[.]ics|dose[.]json|certificate[.](?:jpg|png|pdf))|(SAMPLE-)?ASHA-(?:[a-z]+-)?(?:all|[0-9]{4}-[0-9]{2})\\.xlsx|ASHA-backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.json"))return;
             try{
                 final byte[] bytes=Base64.decode(payload,Base64.NO_WRAP);
                 runOnUiThread(()->{
                     if(isFinishing() || isDestroyed() || export!=null)return;
                     export=bytes;
-                    String mime=name.endsWith(".xlsx")?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/json";
+                    String mime=name.endsWith(".png")?"image/png":name.endsWith(".jpg")?"image/jpeg":name.endsWith(".pdf")?"application/pdf":name.endsWith(".ics")?"text/calendar":name.endsWith(".xlsx")?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/json";
                     Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                             .setType(mime).putExtra(Intent.EXTRA_TITLE,name);
                     try{startActivityForResult(intent,SAVE);}

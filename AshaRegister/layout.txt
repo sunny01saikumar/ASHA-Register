@@ -247,9 +247,11 @@ document.addEventListener('click',async e=>{
  if(personal()&&a==='delete')return
  if(a==='delete'){dialog(t('Delete this visit?','ఈ సందర్శన తొలగించాలా?'),'<p>'+esc(r.name)+' · '+display(r.date)+'</p>',t('Delete','తొలగించు'),async()=>{modal.close();await update({...data,rows:data.rows.filter(x=>x!==r)},'records',t('Visit deleted','తొలగించారు'))});return}
  if(a==='language'&&translateEntry())return
+ if(personal()&&a==='vVerify'&&dirty)return err(t('Save the dose before verification.','ధ్రువీకరణ ముందు డోసు సేవ్ చేయండి.'))
  if(dirty&&!confirm(t('Discard unsaved changes?','సేవ్ చేయని మార్పులను తీసివేయాలా?')))return
  if(personal()&&!['lock','backup'].includes(a))return diaryClick(a,b.dataset.id)
  if(personal()&&a==='backup'&&(tab!=='account'||demo))return
+ if(data&&!personal()&&a==='signDose')return vSign(getRows('vaccination').find(x=>x.id===b.dataset.id))
  if(data&&!personal()&&careClick(a,b.dataset.id,r))return
  if(a==='language'){te=!te;render(tab,tab==='new'?editState:tab==='gate'?signup:Object.hasOwn(careNames,tab)?careState:undefined);return}
  if(a==='signup'||a==='login'){render('gate',a==='signup');return}

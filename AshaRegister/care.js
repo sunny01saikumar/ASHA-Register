@@ -41,7 +41,7 @@ function hub(){
 }
 function home(saved){
  const rows=sorted(),pending=events(),current=rows.filter(r=>r.date.startsWith(today().slice(0,7)))
- $('view').innerHTML=(saved?'<div class="card"><h2>✓ '+t('Visit saved','నమోదైంది')+'</h2>'+actions(btn('same',t('＋ Same home','＋ అదే ఇల్లు'),'primary',saved.id),btn('new',t('Next home →','తదుపరి ఇల్లు →')))+'</div>':'')+'<div class="hero">'+art+'<div class="eyebrow">'+workerTitle()+' · '+esc(data.workerName||data.worker)+' · '+display(today())+'</div><h1>'+esc(data.area)+'</h1><p>'+t('Your visits and fieldwork at a glance.','మీ సందర్శనలు, రోజువారీ పని వివరాలు.')+'</p>'+actions(btn('new',t('＋ New visit','＋ సందర్శన'),'bright'),btn('patients',t('Find patient','రోగిని వెతకండి')),btn('report',t('↓ Export Excel','↓ ఎక్సెల్'),'wide'))+'</div>'+summaryStats([rows.filter(r=>r.date===today()).length,t('Today','నేడు')],[current.length,t('This month','ఈ నెల')],[pending.filter(r=>r.date<=today()).length,t('Due now','గడువు')])+hub()+'<section class="card">'+strip(t('Follow-ups','తదుపరి సందర్శనలు'),btn('calendar',t('See all','అన్నీ'),'pill'))+(pending.slice(0,5).map(eventRow).join('')||none(t('No upcoming visits.','తదుపరి సందర్శనలు లేవు.')))+'</section><section class="card">'+strip(t('Recent visits','ఇటీవలి సందర్శనలు'),btn('records',t('Records','రికార్డులు'),'pill'))+rows.slice(0,4).map(r=>entry(r)).join('')+'</section>'
+ $('view').innerHTML=(saved?'<div class="card"><h2>✓ '+t('Visit saved','నమోదైంది')+'</h2>'+actions(btn('same',t('＋ Same home','＋ అదే ఇల్లు'),'primary',saved.id),btn('new',t('Next home →','తదుపరి ఇల్లు →')))+'</div>':'')+'<div class="hero">'+art+'<div class="eyebrow">'+workerTitle()+' · '+esc(data.workerName||data.worker)+' · '+display(today())+'</div><h1>'+esc(data.area)+'</h1><p>'+t('Your visits and fieldwork at a glance.','మీ సందర్శనలు, రోజువారీ పని వివరాలు.')+'</p>'+actions(btn('new',t('＋ New visit','＋ సందర్శన'),'bright'),btn('patients',t('Find patient','రోగిని వెతకండి')),btn('report',t('↓ Export Excel','↓ ఎక్సెల్'),'wide'))+'</div>'+summaryStats([rows.filter(r=>r.date===today()).length,t('Today','నేడు')],[current.length,t('This month','ఈ నెల')],[pending.filter(r=>r.date<=today()).length,t('Due now','గడువు')])+fieldMenu()+hub()+'<section class="card">'+strip(t('Follow-ups','తదుపరి సందర్శనలు'),btn('calendar',t('See all','అన్నీ'),'pill'))+(pending.slice(0,5).map(eventRow).join('')||none(t('No upcoming visits.','తదుపరి సందర్శనలు లేవు.')))+'</section><section class="card">'+strip(t('Recent visits','ఇటీవలి సందర్శనలు'),btn('records',t('Records','రికార్డులు'),'pill'))+rows.slice(0,4).map(r=>entry(r)).join('')+'</section>'
 }
 function statsChart(map){
  let bins=[...map].map(([label,a])=>[label,a.length]).sort((a,b)=>b[1]-a[1])
@@ -145,6 +145,10 @@ function careForm(k,{old,prior}){
  $('view').innerHTML=heading(k,btn(k,t('Back','వెనక్కి')))+'<section class="card">'+notice(t('* Required. Use documented information only. Leave unknown details blank.','* తప్పనిసరి. నమోదైన సమాచారం మాత్రమే వాడండి. తెలియని వివరాలు ఖాళీగా ఉంచండి.'))+'<form id="careForm" class="dashform" autocomplete="off" spellcheck="false">'+sections.map(([a,b,title])=>'<fieldset><legend>'+title+'</legend><div class="pair">'+fields.slice(a,b).map(f=>careInput(f,x)).join('')+'</div></fieldset>').join('')+actions(submit(t('Save entry','నమోదు సేవ్ చేయండి')),btn(k,t('Cancel','రద్దు')),(old?btn('removeCare',del,'danger'):''))+'</form></section>'
  const form=$('careForm')
  if(k==='vaccination'&&!demo)vWorkerButton(old)
+ if(k==='vaccination'){$('care_vaccine').setAttribute('list','vaccinesList');form.insertAdjacentHTML('beforeend',vaccineOptions())}
+ if(k==='pregnancy'||k==='vaccination'){
+ form.querySelector('.actions').insertAdjacentHTML('beforebegin',input('houseCode',t('Household code · optional','ఇంటి కోడ్ · ఐచ్ఛికం'),old?.family||prior?.family||'','text','maxlength=60'))
+ }
  const others=rows.filter(r=>r!==old)
  const commit=list=>k==='medicine'&&stock(list).some(row=>row[3]<0)?err(t('Insufficient stock for this batch and unit.','ఈ బ్యాచ్, యూనిట్‌కు తగిన నిల్వ లేదు.')):applyRows(k,list)
  if(old)form.querySelector('[data-a=removeCare]').onclick=e=>{e.stopPropagation();dialog(t('Delete this entry?','ఈ నమోదు తొలగించాలా?'),'<p>'+esc(old.name||old.date)+'</p>',del,async()=>{modal.close();await commit(others)})}
@@ -153,6 +157,7 @@ function careForm(k,{old,prior}){
  e.preventDefault()
  const r={id:old?.id||uidCare(),person:old?.person||prior?.person}
  for(const f of fields){const el=$('care_'+f[0]);r[f[0]]=el.value.trim();if(f[4]&&!r[f[0]]){el.focus();return err(labelFor(f)+t(' is required',' తప్పనిసరి'))}}
+ if($('houseCode'))r.family=val('houseCode')
  const samePerson=y=>r.person&&y.person?r.person===y.person:['name','relative','address','village'].every(key=>norm(r[key])===norm(y[key]))
  if(k==='pregnancy'){
  if(+r.age<1)return err(t('Enter age in completed years.','పూర్తయిన సంవత్సరాల వయస్సు నమోదు చేయండి.'))
@@ -171,17 +176,9 @@ function careForm(k,{old,prior}){
  commit([r,...others])
  }
 }
-function events(){
- const list=follow().map(r=>({date:r.next,k:'repeat',r,label:t('Home visit','ఇంటి సందర్శన')}))
- for(const r of getRows('pregnancy').filter(r=>r.state==='0')){
- if(r.next)list.push({r,date:r.next,k:'pregnancy',label:t('Antenatal visit','గర్భధారణ పరీక్ష')})
- if(r.edd)list.push({r,date:r.edd,k:'pregnancy',label:t('Expected delivery','అంచనా ప్రసవం')})
- }
- for(const r of getRows('vaccination'))if(r.next)list.push({r,date:r.next,k:'vaccination',label:r.vaccine+' · '+t('Follow-up','తదుపరి సందర్శన')})
- return list.sort((a,b)=>a.date.localeCompare(b.date))
-}
-function eventRow({date,k,r,label}){
- return '<div class="entry"><div><strong>'+esc(r.name)+'</strong><br><small>'+esc(label)+' · '+display(date)+'</small></div>'+btn(k==='repeat'?k:'openEvent',t('Open','తెరువు'),'pill',k==='repeat'?r.id:k+':'+r.id)+'</div>'
+
+function eventRow({date,k,r,label,id}){
+ return '<div class="entry"><div><strong>'+esc(r.name)+'</strong><br><small>'+esc(label)+' · '+display(date)+'</small></div>'+btn(k==='assigned'?'route':'source',t('Open','తెరువు'),'pill',id)+'</div>'
 }
 function monthBar(){
  return '<div class="monthbox">'+btn('prevMonth','‹')+'<input id="careMonth" aria-label="'+t('Month','నెల')+'" type="month" min="1900-01" max="9999-12" value="'+period+'">'+btn('nextMonth','›')+'</div>'
@@ -287,6 +284,7 @@ function translateEntry(){
   else if(el.tagName!=='BUTTON')el.value=v
  }
  for(const [id,list] of files)if(list?.length&&$(id))$(id).files=list
+ if($('diaryKind'))adaptDiary()
  if($('role_family'))refreshRole()
  if($('showPW'))$('showPW').dispatchEvent(new Event('change'))
  dirty=before

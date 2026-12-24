@@ -81,3 +81,15 @@
 .vTag.given{color:#0e634d;background:#ddf5ec}
 #shotForm input[type=file],#receipt{max-width:100%;font-size:14px}
 @media(max-width:680px){nav:has([data-a=vaccines]) button:first-child{grid-column:1/-1}.vBanner,.vDose{gap:8px}.vSummary{padding:12px}.vBanner h3{font-size:16px}}
+.fieldnav{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 22px}
+.fieldnav button{flex:1;min-width:134px;line-height:1.4;border-radius:14px;padding:13px 9px;box-shadow:0 2px 5px #185b5010}
+.fieldnav button:first-child:not(.primary){background:#dff3ec;color:#0b594c}
+.task{border-top:1px solid #d8e9e4;padding:18px 0;overflow-wrap:anywhere}
+.task small{margin:6px 0;display:block}
+.task .tools button{min-height:46px}
+#sharePreview{white-space:pre-wrap;overflow-wrap:anywhere}
+dialog{max-height:88vh;overflow:auto;overflow-wrap:anywhere}
+dialog .actions,.task .tools{flex-wrap:wrap}
+#view li{margin-bottom:10px}
+#appointmentInfo[hidden],#vaxHelp[hidden]{display:none}
+@media(max-width:560px){.fieldnav button{font-size:14px;min-width:42%}.task .tools button{flex:1 1 40%}.task .strip{align-items:flex-start}.task .strip h3{font-size:17px}.card .pair{grid-template-columns:1fr}}

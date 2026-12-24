@@ -78,7 +78,50 @@ public final class RegisterActivity extends Activity {
         }catch(IOException e){message("Could not open the register");finish();}
     }
 
+    private android.speech.SpeechRecognizer listener;
+    private void voiceAnswer(String value){
+        if(listener!=null){listener.destroy();listener=null;}
+        if(!isFinishing()&&!isDestroyed())view.evaluateJavascript("voiceResult("+org.json.JSONObject.quote(value)+")",null);
+    }
+    private void startTelugu(){
+        if(android.os.Build.VERSION.SDK_INT<31||!android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
+            voiceAnswer("");return;
+        }
+        if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},56);return;
+        }
+        try{
+            listener=android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+            listener.setRecognitionListener(new android.speech.RecognitionListener(){
+                public void onReadyForSpeech(Bundle b){}
+                public void onBeginningOfSpeech(){}
+                public void onRmsChanged(float f){}
+                public void onBufferReceived(byte[] b){}
+                public void onEndOfSpeech(){}
+                public void onError(int code){voiceAnswer("");}
+                public void onResults(Bundle b){
+                    java.util.ArrayList<String> matches=b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    voiceAnswer(matches==null||matches.isEmpty()?"":matches.get(0));
+                }
+                public void onPartialResults(Bundle b){}
+                public void onEvent(int i,Bundle b){}
+            });
+            listener.startListening(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"te-IN")
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE,true));
+        }catch(Exception e){voiceAnswer("");}
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==56){if(results.length>0&&results[0]==0)startTelugu();else voiceAnswer("");}
+    }
     public final class Files {
+        @JavascriptInterface public void telugu(){runOnUiThread(()->startTelugu());}
+        @JavascriptInterface public void portal(String code){
+            final String url="RCH".equals(code)?"https://rch.mohfw.gov.in/RCH/":"U-WIN".equals(code)?"https://uwin.mohfw.gov.in/":"ABDM".equals(code)?"https://abdm.gov.in/":null;
+            if(url!=null)runOnUiThread(()->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception ex){message("No browser");}});
+        }
         @JavascriptInterface public boolean allowed(){return ReviewAlarm.allowed(RegisterActivity.this);}
         @JavascriptInterface public boolean enabled(String id){return ReviewAlarm.enabled(RegisterActivity.this,id);}
         @JavascriptInterface public void remind(String id,String dates,boolean telugu,boolean ask){
@@ -90,7 +133,7 @@ public final class RegisterActivity extends Activity {
             });
         }
         @JavascriptInterface public void save(String name,String payload){
-            if(name==null || payload==null || !name.matches("ASHA-(?:card[.]png|calendar[.]ics|dose[.]json|certificate[.](?:jpg|png|pdf))|(SAMPLE-)?ASHA-(?:[a-z]+-)?(?:all|[0-9]{4}-[0-9]{2})\\.xlsx|ASHA-backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.json"))return;
+            if(name==null || payload==null || !name.matches("ASHA-(?:family[.]png|case[.]json|card[.]png|calendar[.]ics|dose[.]json|certificate[.](?:jpg|png|pdf))|(SAMPLE-)?ASHA-(?:[a-z]+-)?(?:all|[0-9]{4}-[0-9]{2})\\.xlsx|ASHA-backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.json"))return;
             try{
                 final byte[] bytes=Base64.decode(payload,Base64.NO_WRAP);
                 runOnUiThread(()->{
@@ -141,6 +184,7 @@ public final class RegisterActivity extends Activity {
         view.evaluateJavascript("typeof goBackInRegister==='function' && goBackInRegister()",r->{if(!"true".equals(r))finish();});
     }
     @Override protected void onDestroy(){
+        if(listener!=null)listener.destroy();
         if(picker!=null)picker.onReceiveValue(null);
         export=null;io.shutdown();view.removeJavascriptInterface("RegisterFiles");view.removeJavascriptInterface("RegisterDB");view.destroy();registerStore.close();super.onDestroy();
     }

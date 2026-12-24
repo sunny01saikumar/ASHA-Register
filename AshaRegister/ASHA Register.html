@@ -86,6 +86,18 @@
 .vTag.given{color:#0e634d;background:#ddf5ec}
 #shotForm input[type=file],#receipt{max-width:100%;font-size:14px}
 @media(max-width:680px){nav:has([data-a=vaccines]) button:first-child{grid-column:1/-1}.vBanner,.vDose{gap:8px}.vSummary{padding:12px}.vBanner h3{font-size:16px}}
+.fieldnav{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 22px}
+.fieldnav button{flex:1;min-width:134px;line-height:1.4;border-radius:14px;padding:13px 9px;box-shadow:0 2px 5px #185b5010}
+.fieldnav button:first-child:not(.primary){background:#dff3ec;color:#0b594c}
+.task{border-top:1px solid #d8e9e4;padding:18px 0;overflow-wrap:anywhere}
+.task small{margin:6px 0;display:block}
+.task .tools button{min-height:46px}
+#sharePreview{white-space:pre-wrap;overflow-wrap:anywhere}
+dialog{max-height:88vh;overflow:auto;overflow-wrap:anywhere}
+dialog .actions,.task .tools{flex-wrap:wrap}
+#view li{margin-bottom:10px}
+#appointmentInfo[hidden],#vaxHelp[hidden]{display:none}
+@media(max-width:560px){.fieldnav button{font-size:14px;min-width:42%}.task .tools button{flex:1 1 40%}.task .strip{align-items:flex-start}.task .strip h3{font-size:17px}.card .pair{grid-template-columns:1fr}}
 </style></head><body><header><div class="wrap"><div class="brand"><span class="logo">+</span> ASHA Register</div><div class="row" id="controls"></div></div><nav></nav></header><main></main><footer></footer><dialog id="modal"></dialog><div id="toast" role="status"></div>
 <script>/*!
 
@@ -786,34 +798,77 @@ async function decrypt(blob,pw){
  validateProfile(d)
  return {d,k,s:a.salt}
 }
+function browserTransaction(mode,run){
+ return new Promise((resolve,reject)=>{
+ const request=indexedDB.open('asha-private-registers',1)
+ request.onupgradeneeded=()=>request.result.createObjectStore('vaults')
+ request.onerror=()=>reject(request.error)
+ request.onsuccess=()=>{
+ const db=request.result,tx=db.transaction('vaults',mode),store=tx.objectStore('vaults')
+ let result,error
+ tx.oncomplete=()=>{db.close();resolve(result)}
+ tx.onabort=()=>{db.close();reject(error||tx.error||Error('storage'))}
+ run(store,v=>result=v,msg=>{error=Error(msg);tx.abort()})
+ }
+ })
+}
+function fromVault(id){
+ return browserTransaction('readonly',(store,done)=>{const req=store.get(id);req.onsuccess=()=>done(req.result)})
+}
+async function readAccount(id){return (await fromVault(id))??localStorage.getItem(id)}
+async function migrateAccount(id,cipher){
+ if(await fromVault(id)!==undefined)return
+ await browserTransaction('readwrite',(s,done,abort)=>{
+ const r=s.get(id)
+ r.onsuccess=()=>{
+ if(r.result!==undefined||localStorage.getItem(id)!==cipher)return abort('changed')
+ try{s.put(cipher,'rollback:'+id);s.put(cipher,id)}catch{return abort('storage')}
+ const check=s.get('rollback:'+id)
+ check.onsuccess=()=>{if(check.result!==cipher)abort('rollback')}
+ }
+ })
+ if(await fromVault(id)!==cipher||await fromVault('rollback:'+id)!==cipher)throw Error('rollback')
+}
 async function persist(next){
  if(!demo){
+ const id=storeName,expected=last
  const iv=bytes(12),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,utf.encode(JSON.stringify(next)))
  const str=JSON.stringify({version:1,salt,iv:encode(iv),cipher:encode(new Uint8Array(cipher))})
- if(localStorage.getItem(storeName)!==last)throw Error('changed')
- localStorage.setItem(storeName,str);last=str
+ await browserTransaction('readwrite',(s,done,abort)=>{
+ const r=s.get(id)
+ r.onsuccess=()=>{
+ if((r.result??localStorage.getItem(id))!==expected)return abort('changed')
+ try{s.put(str,id)}catch{abort('storage')}
+ }
+ })
+ last=str
  }
  data=next;dirty=false
 }
+
 function timeout(){
  clearTimeout(lockTimer)
  if(data&&!demo)lockTimer=setTimeout(()=>busy?timeout():lock(),300000)
 }
 for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,timeout,{passive:true})
-function lock(){resetCare();
+function lock(){resetCare();voiceTarget=null;routeMode='all';shiftDate='';if(typeof clearSeals==='function')clearSeals();
  editState={};data=key=null;salt='';demo=false;dirty=false;last=null;month='';modal.close();modal.replaceChildren();$('toast').textContent='';render('gate')
 }
 window.addEventListener('pagehide',()=>{if(data)lock()})
 function render(dest,content){
  if(!data)dest='gate'
+ else if(reviewer()&&!['home','settings','cases','guide'].includes(dest))dest='home'
  else if(personal()&&!Object.hasOwn(diaryNav(),dest)&&dest!=='diaryEdit'){dest='home';content=undefined}
  if(!Object.hasOwn(careNames,dest))careState={};if(dest!=='new')editState={};tab=dest;dirty=false;timeout()
  document.documentElement.lang=te?'te':'en'
  $('controls').innerHTML=btn('language',te?'English':'తెలుగు','pill')+(data?btn('lock',demo?t('Exit demo','ముగించు'):t('Lock','లాక్')):'')
  document.querySelector('nav').innerHTML=personal()?Object.entries(diaryNav()).map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):data?[['home',t('Home','హోమ్')],['new',t('New visit','సందర్శన')],['records',t('Records','రికార్డులు')],['report',t('Excel','ఎక్సెల్')],['calendar',cname('calendar')],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):''
+ if(reviewer())document.querySelector('nav').innerHTML=[['home',t('Home','హోమ్')],['cases',labels2().cases],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join('')
  document.querySelector('footer').textContent=t('Offline prototype · No automatic submission or cloud sync','ఆఫ్‌లైన్ నమూనా · ఆటోమేటిక్ పంపకం లేదు')
  main.innerHTML=(demo?'<div class="note">'+t('Practice only. Fictional entries disappear when you exit.','సాధన కోసం మాత్రమే. బయటకు వస్తే వివరాలు తొలగిపోతాయి.')+'</div>':'')+'<div id="view"></div><div id="error" class="error" role="alert"></div>'
- lastExport=null;if(personal()){diaryPage(dest,content);scrollTo(0,0);return}if(['todayList','monthList','dueList'].includes(dest))showList(dest);else if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);enhancePage();scrollTo(0,0)
+ lastExport=null;if(personal()){diaryPage(dest,content);voiceButtons();if(dest==='account'){$('view').insertAdjacentHTML('beforeend',toolsLine(btn('portal','U-WIN','','U-WIN')));rollbackLink()}scrollTo(0,0);return}if(reviewer()&&dest==='home'){supervisorHome();scrollTo(0,0);return}
+ if(Object.hasOwn(labels2(),dest)){({route:routePage,shift:shiftPage,cases:casePage,pay:payPage,guide:guidePage})[dest]();scrollTo(0,0);return}
+ if(['todayList','monthList','dueList'].includes(dest))showList(dest);else if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);enhancePage();voiceButtons();if(dest==='settings')rollbackLink();scrollTo(0,0)
 }
 const legacyStore='asha-person-v1'
 let storeName=legacyStore,signup=false
@@ -822,14 +877,14 @@ async function accountId(name){
  const digest=await crypto.subtle.digest('SHA-256',utf.encode(normalizeName(name)))
  return 'user-'+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
 }
-function readAccount(id){return localStorage.getItem(id)}
+
 async function readProfile(text,pw){return decrypt(text,pw)}
 function gate(create=false){
  signup=!!create
  storeName=legacyStore
  last=null
  let previous=false
- try{blocked=!crypto.subtle;previous=!!readAccount(legacyStore)}catch{blocked=true}
+ try{blocked=!crypto.subtle;previous=!!localStorage.getItem(legacyStore)}catch{blocked=true}
  const u=input('username',t('Username','వినియోగదారు పేరు'),'','text','required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"')
  const pw=input('pw',t('Password','పాస్‌వర్డ్'),'','password','required minlength="12" maxlength="200" autocomplete="'+(signup?'new-password':'current-password')+'"')
  const title=signup?t('Create new user','కొత్త వినియోగదారుని సృష్టించండి'):t('Log in','లాగిన్')
@@ -839,8 +894,8 @@ function gate(create=false){
  const form='<form id="login" autocomplete="off">'+profile+u+pw+controls+'<label class="check"><input type="checkbox" id="showPW">'+t('Show password','పాస్‌వర్డ్ చూపించు')+'</label><p class="hint">'+help+'</p><div id="loginError" role="alert" class="error"></div><button id="submitLogin" type="submit" class="primary wide">'+(signup?t('Create account','ఖాతా సృష్టించండి'):title)+'</button></form>'+btn(signup?'login':'signup',signup?t('Back to login','లాగిన్‌కు తిరిగి వెళ్లండి'):t('Create new user','కొత్త వినియోగదారుని సృష్టించండి'),'wide secondary')
  $('view').innerHTML='<div class="welcome"><div class="intro">'+art+'<div class="eyebrow">'+t('ASHA REGISTER','ఆశా రిజిస్టర్')+'</div><h1>'+t('ASHA visits & family diaries','ఆశా సందర్శనలు, కుటుంబ డైరీలు')+'</h1><p>'+t('Use your worker register or keep a private health diary for your family.','కార్యకర్త రిజిస్టర్ లేదా మీ కుటుంబ ఆరోగ్య డైరీ వాడండి.')+'</p></div><section class="card access"><h2>'+title+'</h2>'+(blocked?'<p>'+t('Storage unavailable. Check this device’s settings.','డేటా నిల్వ అందుబాటులో లేదు.')+'</p>':form)+(!signup?'<div class="between extras">'+btn('restore',t('Restore backup','బ్యాకప్ తెరవండి'),'link')+btn('demo',t('Worker demo','కార్యకర్త డెమో'),'link')+'</div>':'')+'</section></div><p class="safe">'+t('For testing, use fictional data. Each account stays on this device.','పరీక్ష కోసం కల్పిత వివరాలు వాడండి. ప్రతి ఖాతా ఈ పరికరంలోనే ఉంటుంది.')+'</p>'
  if(blocked)return
- if(signup){$('role_family').onchange=$('role_worker').onchange=refreshRole;refreshRole()}
- else $('login').parentElement.insertAdjacentHTML('beforeend',btn('diaryDemo',t('Try family diary','కుటుంబ డైరీ చూడండి'),'wide familyTry'))
+ if(signup){$('role_anm').onchange=$('role_supervisor').onchange=$('role_family').onchange=$('role_worker').onchange=refreshRole;refreshRole()}
+ else $('login').parentElement.insertAdjacentHTML('beforeend',btn('diaryDemo',t('Try family diary','కుటుంబ డైరీ చూడండి'),'wide familyTry')+btn('paperOnly',t('Paper reminder without login','లాగిన్ లేకుండా కాగితం గుర్తింపు'),'link wide'))
  $('showPW').onchange=e=>{for(const id of ['pw','repeat'])if($(id))$(id).type=e.target.checked?'text':'password'}
  const fail=message=>{$('loginError').textContent=message}
  $('login').onsubmit=async e=>{
@@ -854,16 +909,16 @@ function gate(create=false){
  busy=true;const b=$('submitLogin');b.disabled=true
  try{
  storeName=await accountId(name)
- last=readAccount(storeName)||null
+ last=await readAccount(storeName)||null
  if(signup){
  if(last)return fail(t('Username already in use on this device. Choose another.','ఈ పేరు ఇప్పటికే ఉంది. మరొక పేరు ఎంచుకోండి.'))
  salt=encode(bytes(16));key=await derive(pw,salt)
  if(family)await persist({role:'family',username:name,displayName:$('displayName').value.trim(),fields:[],rows:[],modules:{diary:[]}})
- else await persist({role:'worker',username:name,workerName:$('workerName').value.trim(),worker:$('worker').value.trim(),area:$('area').value.trim(),fields:[],rows:[]})
+ else await persist({role:$('role_anm').checked?'anm':$('role_supervisor').checked?'supervisor':'worker',username:name,workerName:$('workerName').value.trim(),worker:$('worker').value.trim(),area:$('area').value.trim(),fields:[],rows:[]})
  }else{
  let authenticated=null
  for(const id of [storeName,legacyStore]){
- const stored=readAccount(id)
+ const stored=await readAccount(id)
  if(!stored)continue
  let a
  try{a=await readProfile(stored,pw)}catch{continue}
@@ -872,6 +927,7 @@ function gate(create=false){
  }
  if(!authenticated)return fail(t('Check your username and password, or create a new user on this device.','వినియోగదారు పేరు, పాస్‌వర్డ్ సరిచూడండి లేదా కొత్త ఖాతా సృష్టించండి.'))
  const a=authenticated;validateProfile(a.d)
+ if(typeof migrateAccount==='function')await migrateAccount(storeName,last)
  key=a.k;salt=a.s
  if(!a.d.username){a.d.username=a.d.worker;await persist(a.d)}else data=a.d
  }
@@ -883,14 +939,11 @@ function gate(create=false){
 
 function sample(){
  demo=true;data={worker:'ASHA-01',area:'Sample village',fields:[],rows:[0,1,2,3,4].map(i=>({id:String(i),person:String(i),name:['Sample A','Sample B','Sample C','Sample D','Sample E'][i],relative:'Example '+(i+1),age:25+i,address:'House '+(i+1)+', Sample village',disease:'Sample entry',medicine:'Example only',date:offset(-i),next:i===2?today():i===4?offset(3):''}))}
- sampleCare();render('home')
+ sampleCare();data.rows[2].family=data.rows[4].family='HH-014';data.rows[2].address=data.rows[4].address='House 14';render('home')
 }
 const rowKey=r=>r.person
 const sorted=()=>[...data.rows].sort((a,b)=>b.date.localeCompare(a.date))
-function follow(){
- const seen=new Set()
- return sorted().filter(r=>{if(seen.has(r.person))return false;seen.add(r.person);return !!r.next}).sort((a,b)=>a.next.localeCompare(b.next))
-}
+function follow(){return events().filter(x=>x.kind==='next').map(x=>({...x.r,next:x.date}))}
 function entry(r,upcoming=false){
  return '<div class="between entry"><div><b>'+esc(r.name)+' · '+esc(r.age)+'</b><small>'+esc(r.relative)+' · '+display(r.date)+'</small><small>'+esc(r.address)+'</small>'+(r.next?'<span class="tag '+(r.next<=today()?'late':'')+'">'+t('Next','తదుపరి')+' '+display(r.next)+'</span>':'')+'</div><div class="actions">'+(upcoming?'':btn('edit',t('Edit','మార్చు'),'',r.id))+btn('repeat',t('Revisit','మళ్లీ'),'pill',r.id)+btn('same',t('Same home','అదే ఇల్లు'),'',r.id)+'</div></div>'
 }
@@ -937,7 +990,7 @@ function hub(){
 }
 function home(saved){
  const rows=sorted(),pending=events(),current=rows.filter(r=>r.date.startsWith(today().slice(0,7)))
- $('view').innerHTML=(saved?'<div class="card"><h2>✓ '+t('Visit saved','నమోదైంది')+'</h2>'+actions(btn('same',t('＋ Same home','＋ అదే ఇల్లు'),'primary',saved.id),btn('new',t('Next home →','తదుపరి ఇల్లు →')))+'</div>':'')+'<div class="hero">'+art+'<div class="eyebrow">'+workerTitle()+' · '+esc(data.workerName||data.worker)+' · '+display(today())+'</div><h1>'+esc(data.area)+'</h1><p>'+t('Your visits and fieldwork at a glance.','మీ సందర్శనలు, రోజువారీ పని వివరాలు.')+'</p>'+actions(btn('new',t('＋ New visit','＋ సందర్శన'),'bright'),btn('patients',t('Find patient','రోగిని వెతకండి')),btn('report',t('↓ Export Excel','↓ ఎక్సెల్'),'wide'))+'</div>'+summaryStats([rows.filter(r=>r.date===today()).length,t('Today','నేడు')],[current.length,t('This month','ఈ నెల')],[pending.filter(r=>r.date<=today()).length,t('Due now','గడువు')])+hub()+'<section class="card">'+strip(t('Follow-ups','తదుపరి సందర్శనలు'),btn('calendar',t('See all','అన్నీ'),'pill'))+(pending.slice(0,5).map(eventRow).join('')||none(t('No upcoming visits.','తదుపరి సందర్శనలు లేవు.')))+'</section><section class="card">'+strip(t('Recent visits','ఇటీవలి సందర్శనలు'),btn('records',t('Records','రికార్డులు'),'pill'))+rows.slice(0,4).map(r=>entry(r)).join('')+'</section>'
+ $('view').innerHTML=(saved?'<div class="card"><h2>✓ '+t('Visit saved','నమోదైంది')+'</h2>'+actions(btn('same',t('＋ Same home','＋ అదే ఇల్లు'),'primary',saved.id),btn('new',t('Next home →','తదుపరి ఇల్లు →')))+'</div>':'')+'<div class="hero">'+art+'<div class="eyebrow">'+workerTitle()+' · '+esc(data.workerName||data.worker)+' · '+display(today())+'</div><h1>'+esc(data.area)+'</h1><p>'+t('Your visits and fieldwork at a glance.','మీ సందర్శనలు, రోజువారీ పని వివరాలు.')+'</p>'+actions(btn('new',t('＋ New visit','＋ సందర్శన'),'bright'),btn('patients',t('Find patient','రోగిని వెతకండి')),btn('report',t('↓ Export Excel','↓ ఎక్సెల్'),'wide'))+'</div>'+summaryStats([rows.filter(r=>r.date===today()).length,t('Today','నేడు')],[current.length,t('This month','ఈ నెల')],[pending.filter(r=>r.date<=today()).length,t('Due now','గడువు')])+fieldMenu()+hub()+'<section class="card">'+strip(t('Follow-ups','తదుపరి సందర్శనలు'),btn('calendar',t('See all','అన్నీ'),'pill'))+(pending.slice(0,5).map(eventRow).join('')||none(t('No upcoming visits.','తదుపరి సందర్శనలు లేవు.')))+'</section><section class="card">'+strip(t('Recent visits','ఇటీవలి సందర్శనలు'),btn('records',t('Records','రికార్డులు'),'pill'))+rows.slice(0,4).map(r=>entry(r)).join('')+'</section>'
 }
 function statsChart(map){
  let bins=[...map].map(([label,a])=>[label,a.length]).sort((a,b)=>b[1]-a[1])
@@ -1041,6 +1094,10 @@ function careForm(k,{old,prior}){
  $('view').innerHTML=heading(k,btn(k,t('Back','వెనక్కి')))+'<section class="card">'+notice(t('* Required. Use documented information only. Leave unknown details blank.','* తప్పనిసరి. నమోదైన సమాచారం మాత్రమే వాడండి. తెలియని వివరాలు ఖాళీగా ఉంచండి.'))+'<form id="careForm" class="dashform" autocomplete="off" spellcheck="false">'+sections.map(([a,b,title])=>'<fieldset><legend>'+title+'</legend><div class="pair">'+fields.slice(a,b).map(f=>careInput(f,x)).join('')+'</div></fieldset>').join('')+actions(submit(t('Save entry','నమోదు సేవ్ చేయండి')),btn(k,t('Cancel','రద్దు')),(old?btn('removeCare',del,'danger'):''))+'</form></section>'
  const form=$('careForm')
  if(k==='vaccination'&&!demo)vWorkerButton(old)
+ if(k==='vaccination'){$('care_vaccine').setAttribute('list','vaccinesList');form.insertAdjacentHTML('beforeend',vaccineOptions())}
+ if(k==='pregnancy'||k==='vaccination'){
+ form.querySelector('.actions').insertAdjacentHTML('beforebegin',input('houseCode',t('Household code · optional','ఇంటి కోడ్ · ఐచ్ఛికం'),old?.family||prior?.family||'','text','maxlength=60'))
+ }
  const others=rows.filter(r=>r!==old)
  const commit=list=>k==='medicine'&&stock(list).some(row=>row[3]<0)?err(t('Insufficient stock for this batch and unit.','ఈ బ్యాచ్, యూనిట్‌కు తగిన నిల్వ లేదు.')):applyRows(k,list)
  if(old)form.querySelector('[data-a=removeCare]').onclick=e=>{e.stopPropagation();dialog(t('Delete this entry?','ఈ నమోదు తొలగించాలా?'),'<p>'+esc(old.name||old.date)+'</p>',del,async()=>{modal.close();await commit(others)})}
@@ -1049,6 +1106,7 @@ function careForm(k,{old,prior}){
  e.preventDefault()
  const r={id:old?.id||uidCare(),person:old?.person||prior?.person}
  for(const f of fields){const el=$('care_'+f[0]);r[f[0]]=el.value.trim();if(f[4]&&!r[f[0]]){el.focus();return err(labelFor(f)+t(' is required',' తప్పనిసరి'))}}
+ if($('houseCode'))r.family=val('houseCode')
  const samePerson=y=>r.person&&y.person?r.person===y.person:['name','relative','address','village'].every(key=>norm(r[key])===norm(y[key]))
  if(k==='pregnancy'){
  if(+r.age<1)return err(t('Enter age in completed years.','పూర్తయిన సంవత్సరాల వయస్సు నమోదు చేయండి.'))
@@ -1067,17 +1125,9 @@ function careForm(k,{old,prior}){
  commit([r,...others])
  }
 }
-function events(){
- const list=follow().map(r=>({date:r.next,k:'repeat',r,label:t('Home visit','ఇంటి సందర్శన')}))
- for(const r of getRows('pregnancy').filter(r=>r.state==='0')){
- if(r.next)list.push({r,date:r.next,k:'pregnancy',label:t('Antenatal visit','గర్భధారణ పరీక్ష')})
- if(r.edd)list.push({r,date:r.edd,k:'pregnancy',label:t('Expected delivery','అంచనా ప్రసవం')})
- }
- for(const r of getRows('vaccination'))if(r.next)list.push({r,date:r.next,k:'vaccination',label:r.vaccine+' · '+t('Follow-up','తదుపరి సందర్శన')})
- return list.sort((a,b)=>a.date.localeCompare(b.date))
-}
-function eventRow({date,k,r,label}){
- return '<div class="entry"><div><strong>'+esc(r.name)+'</strong><br><small>'+esc(label)+' · '+display(date)+'</small></div>'+btn(k==='repeat'?k:'openEvent',t('Open','తెరువు'),'pill',k==='repeat'?r.id:k+':'+r.id)+'</div>'
+
+function eventRow({date,k,r,label,id}){
+ return '<div class="entry"><div><strong>'+esc(r.name)+'</strong><br><small>'+esc(label)+' · '+display(date)+'</small></div>'+btn(k==='assigned'?'route':'source',t('Open','తెరువు'),'pill',id)+'</div>'
 }
 function monthBar(){
  return '<div class="monthbox">'+btn('prevMonth','‹')+'<input id="careMonth" aria-label="'+t('Month','నెల')+'" type="month" min="1900-01" max="9999-12" value="'+period+'">'+btn('nextMonth','›')+'</div>'
@@ -1183,6 +1233,7 @@ function translateEntry(){
   else if(el.tagName!=='BUTTON')el.value=v
  }
  for(const [id,list] of files)if(list?.length&&$(id))$(id).files=list
+ if($('diaryKind'))adaptDiary()
  if($('role_family'))refreshRole()
  if($('showPW'))$('showPW').dispatchEvent(new Event('change'))
  dirty=before
@@ -1241,7 +1292,7 @@ const personal=()=>data?.role==='family'
 const familyTitle=()=>t('Patient / Family','రోగి / కుటుంబం')
 const workerTitle=()=>t('ASHA worker','ఆశా కార్యకర్త')
 function chooseRole(){
- return '<fieldset class="roles"><legend>'+t('Who will use this account?','ఈ ఖాతాను ఎవరు వాడతారు?')+'</legend>'+[['worker',workerTitle(),'patients'],['family',familyTitle(),'families']].map(([v,s,icon])=>'<label><input type="radio" name="role" id="role_'+v+'" value="'+v+'" '+(v==='worker'?'checked':'')+'><span>'+sym(icon)+s+'</span></label>').join('')+'</fieldset><div id="roleHint" class="hintbox"></div>'
+ return '<fieldset class="roles"><legend>'+t('Who will use this account?','ఈ ఖాతాను ఎవరు వాడతారు?')+'</legend>'+[['worker',workerTitle(),'patients'],['family',familyTitle(),'families'],['anm',roleLabel('anm'),'pregnancy'],['supervisor',roleLabel('supervisor'),'summary']].map(([v,s,icon])=>'<label><input type="radio" name="role" id="role_'+v+'" value="'+v+'" '+(v==='worker'?'checked':'')+'><span>'+sym(icon)+s+'</span></label>').join('')+'</fieldset><div id="roleHint" class="hintbox"></div>'
 }
 function refreshRole(){
  const family=$('role_family').checked
@@ -1251,20 +1302,22 @@ function refreshRole(){
   $(id).closest('label').hidden=!show
  }
  $('worker').closest('.pair').hidden=family
- $('roleHint').textContent=family?t('Keep your own health diary on this device. It is separate from ASHA records.','మీ ఆరోగ్య డైరీ ఈ పరికరంలో మాత్రమే ఉంటుంది. ఆశా రికార్డులతో సంబంధం లేదు.'):t('Manage your own household visits and monthly reports on this device.','ఈ పరికరంలో మీ ఇంటి సందర్శనలు, నెలవారీ నివేదికలు నిర్వహించండి.')
+ const role=$('role_anm').checked?'anm':$('role_supervisor').checked?'supervisor':'worker'
+ $('workerName').parentElement.firstChild.nodeValue=roleLabel(role)+' · '+labels()[0]
+ $('roleHint').textContent=!family&&role!=='worker'?t('Review only your own and imported cases. No official account access.','మీ కేసులు, దిగుమతి చేసినవి మాత్రమే. అధికారిక అనుమతి లేదు.'):family?t('Keep your own health diary on this device. It is separate from ASHA records.','మీ ఆరోగ్య డైరీ ఈ పరికరంలో మాత్రమే ఉంటుంది. ఆశా రికార్డులతో సంబంధం లేదు.'):t('Manage your own household visits and monthly reports on this device.','ఈ పరికరంలో మీ ఇంటి సందర్శనలు, నెలవారీ నివేదికలు నిర్వహించండి.')
 }
 const diaryKinds=()=>[t('Visit','సందర్శన'),t('Medicine','మందు'),t('Vaccination','టీకా'),t('Health note','ఆరోగ్య గమనిక'),t('Appointment','అపాయింట్‌మెంట్')]
 const diaryIcons=['patients','medicine','vaccination','summary','calendar']
 const diaryNav=()=>({home:t('Home','హోమ్'),vaccines:vLabel(),journal:t('Diary','డైరీ'),plans:t('Appointments','అపాయింట్‌మెంట్లు'),account:t('Account','ఖాతా')})
 const diaryRows=()=>getRows('diary')
 const memberNames=()=>[...new Map([data.displayName,...diaryRows().map(r=>r.member)].map(n=>[norm(n),n])).values()]
-const upcoming=()=>diaryRows().filter(r=>r.kind===4&&!r.done).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+const upcoming=()=>diaryRows().filter(r=>r.kind===4&&!r.done&&r.preference!==2&&r.preference!==1).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
 const diaryAdd=()=>btn('writeNote',t('＋ Add entry','＋ కొత్త నమోదు'),'primary','0')
 const scheduleBtn=()=>btn('writeNote',t('＋ Appointment','＋ అపాయింట్‌మెంట్'),'','4')
 function diaryCard(r){
  const due=r.kind===4&&!r.done
  const when=display(r.date)+(r.time?' · '+esc(r.time):'')
- return '<article class="diaryCard">'+sym(diaryIcons[r.kind])+'<div><small>'+diaryKinds()[r.kind]+' · '+esc(r.member)+'</small><h3>'+esc(r.title)+'</h3><div class="'+(due&&r.date<=today()?'attentionText':'subtle')+'">'+when+(r.done?' ✓ '+t('Completed','పూర్తయింది'):due&&r.date<today()?' · '+t('Past date','గడువు దాటింది'):due&&r.date===today()?' · '+t('Today','నేడు'):'')+'</div>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+toolsLine(btn('editNote',editText(),'pill',r.id),r.kind===4?btn('finishNote',r.done?t('Reopen','మళ్లీ తెరువు'):t('Mark done','పూర్తయింది'),'pill',r.id):'')+'</div></article>'
+ return '<article class="diaryCard">'+sym(diaryIcons[r.kind])+'<div><small>'+diaryKinds()[r.kind]+' · '+esc(r.member)+'</small><h3>'+esc(r.title)+'</h3><div class="'+(due&&r.date<=today()?'attentionText':'subtle')+'">'+when+(r.done?' ✓ '+t('Completed','పూర్తయింది'):due&&r.date<today()?' · '+t('Past date','గడువు దాటింది'):due&&r.date===today()?' · '+t('Today','నేడు'):'')+'</div>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+appointmentInfo(r)+familyActions(r)+toolsLine(btn('editNote',editText(),'pill',r.id),r.kind===4?btn('finishNote',r.done?t('Reopen','మళ్లీ తెరువు'):t('Mark done','పూర్తయింది'),'pill',r.id):'')+'</div></article>'
 }
 function diaryHome(){
  const next=upcoming(),recent=byDate(diaryRows().filter(r=>r.kind!==4||r.done)).slice(0,3)
@@ -1273,30 +1326,32 @@ function diaryHome(){
 function diaryList(plan,ctx){
  const names=memberNames(),kinds=diaryKinds()
  const select=(id,label,items,idx)=>'<label>'+label+'<select id="'+id+'">'+options(items,idx)+'</select></label>'
- $('view').innerHTML='<section class="card">'+strip(diaryNav()[tab],plan?scheduleBtn():diaryAdd())+(plan?notice(t('Dates are shown here when you open the app. No phone notifications are sent.','యాప్ తెరిచినప్పుడు తేదీలు ఇక్కడ కనిపిస్తాయి. ఫోన్ నోటిఫికేషన్లు రావు.')):'')+pair(select('memberFilter',t('Person','వ్యక్తి'),[t('Everyone','అందరూ'),...names],ctx.member||0),select('kindFilter',plan?t('Status','స్థితి'):t('Type','రకం'),plan?[t('Pending','పెండింగ్'),t('Completed','పూర్తయింది')]:[t('All entries','అన్ని నమోదులు'),...kinds],ctx.filter||0))+input('diarySearch',t('Search diary','డైరీలో వెతకండి'),ctx.query||'','search','autocomplete="off"')+'<div id="diaryResults"></div></section>'
+ $('view').innerHTML='<section class="card">'+strip(diaryNav()[tab],plan?scheduleBtn():diaryAdd())+(plan?notice(t('Optional alerts cover confirmed appointments marked for alerts. Browser alerts need this diary open and unlocked.','అలర్టులు ఎంచుకున్న నిర్ధారిత తేదీలకు మాత్రమే. వెబ్ అలర్టులకు డైరీ తెరిచి ఉండాలి.')+toolsLine(btn('appointmentAlerts',t('Alert settings','అలర్ట్ సెట్టింగులు')))):'')+pair(select('memberFilter',t('Person','వ్యక్తి'),[t('Everyone','అందరూ'),...names],ctx.member||0),select('kindFilter',plan?t('Status','స్థితి'):t('Type','రకం'),plan?[t('Pending','పెండింగ్'),t('Completed','పూర్తయింది')]:[t('All entries','అన్ని నమోదులు'),...kinds],ctx.filter||0))+input('diarySearch',t('Search diary','డైరీలో వెతకండి'),ctx.query||'','search','autocomplete="off"')+'<div id="diaryResults"></div></section>'
  function draw(){
  ctx.member=+$('memberFilter').value;ctx.filter=+$('kindFilter').value;ctx.query=$('diarySearch').value
- const list=plan?(ctx.filter?byDate(diaryRows().filter(r=>r.done)):upcoming()):byDate(diaryRows())
+ const list=plan?(ctx.filter?byDate(diaryRows().filter(r=>r.done)):diaryRows().filter(r=>r.kind===4&&!r.done).sort((a,b)=>a.date.localeCompare(b.date))):byDate(diaryRows())
  const rows=list.filter(r=>(!ctx.member||norm(names[ctx.member-1])===norm(r.member))&&(plan||!ctx.filter||ctx.filter===r.kind+1)&&norm([r.title,r.note,r.member].join(' ')).includes(norm(ctx.query)))
  $('diaryResults').innerHTML=rows.map(diaryCard).join('')||none(t('No matching entries.','సరిపోలే నమోదులు లేవు.'))
  }
  $('memberFilter').onchange=$('kindFilter').onchange=$('diarySearch').oninput=draw;draw()
 }
 function saveDiary(rows,dest){
- return update({...data,modules:{...data.modules,diary:rows}},dest,t('Diary updated','డైరీ నవీకరించబడింది'))
+ return update({...data,modules:{...data.modules,diary:rows}},dest,t('Diary updated','డైరీ నవీకరించబడింది')).then(()=>{if(personal())vRefresh()})
 }
 function diaryForm(ctx){
  const old=diaryRows().find(r=>r.id===ctx.id),r=old||{kind:ctx.kind||0,member:data.displayName,date:today()}
  const back=ctx.back||'home'
- $('view').innerHTML='<section class="card">'+strip(old?editText():t('New diary entry','కొత్త డైరీ నమోదు'),btn(back,t('Cancel','రద్దు')))+'<form id="careForm" autocomplete="off"><label>'+t('Entry type','నమోదు రకం')+'<select id="diaryKind">'+options(diaryKinds(),r.kind)+'</select></label>'+input('diaryMember',t('Your name or family member *','మీ పేరు లేదా కుటుంబ సభ్యుని పేరు *'),r.member,'text','list="members" required maxlength="100"')+'<datalist id="members">'+memberNames().map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist>'+input('diaryTitle',t('Title or name *','శీర్షిక లేదా పేరు *'),r.title,'text','required maxlength="120"')+pair(input('diaryDate',t('Date *','తేదీ *'),r.date,'date','required min="1900-01-01" max="2100-12-31"'),input('diaryTime',t('Time','సమయం'),r.time,'time'))+'<label>'+t('Notes','వివరాలు')+'<textarea id="diaryNote" rows="4" maxlength="600">'+esc(r.note)+'</textarea></label>'+actions(submit(t('Save entry','నమోదు సేవ్ చేయండి')),old?btn('eraseNote',t('Delete','తొలగించు'),'danger',r.id):'')+'</form></section>'
- $('careForm').oninput=()=>dirty=true
+ $('view').innerHTML='<section class="card">'+strip(old?editText():t('New diary entry','కొత్త డైరీ నమోదు'),btn(back,t('Cancel','రద్దు')))+'<form id="careForm" autocomplete="off"><label>'+t('Entry type','నమోదు రకం')+'<select id="diaryKind">'+options(diaryKinds(),r.kind)+'</select></label>'+input('diaryMember',t('Your name or family member *','మీ పేరు లేదా కుటుంబ సభ్యుని పేరు *'),r.member,'text','list="members" required maxlength="100"')+'<datalist id="members">'+memberNames().map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist>'+input('diaryTitle',t('Entry *','నమోదు *'),r.title,'text','required maxlength="120"')+pair(input('diaryDate',t('Date *','తేదీ *'),r.date,'date','required min="1900-01-01" max="2100-12-31"'),input('diaryTime',t('Time','సమయం'),r.time,'time'))+'<label>'+t('Notes','వివరాలు')+'<textarea id="diaryNote" rows="4" maxlength="600">'+esc(r.note)+'</textarea></label>'+actions(submit(t('Save entry','నమోదు సేవ్ చేయండి')),old?btn('eraseNote',t('Delete','తొలగించు'),'danger',r.id):'')+'</form></section>'
+ extraDiary(r);$('careForm').oninput=()=>dirty=true
  $('careForm').onsubmit=e=>{
  e.preventDefault()
  const item={id:old?.id||uidCare(),kind:+$('diaryKind').value,member:$('diaryMember').value.trim(),title:$('diaryTitle').value.trim(),date:$('diaryDate').value,time:$('diaryTime').value,note:$('diaryNote').value.trim()}
  if(!item.member||!item.title)return err(t('Enter a name and title.','పేరు, శీర్షిక నమోదు చేయండి.'))
  if(item.kind!==4&&item.date>today())return err(t('Use Appointment for future dates.','భవిష్యత్ తేదీలకు అపాయింట్‌మెంట్ ఎంచుకోండి.'))
+ if(old?.question)item.question=old.question
+ if(item.kind===4)Object.assign(item,{place:val('place'),bring:val('bring'),phone:val('phoneClinic'),confirmed:$('clinicDate').checked,preference:+val('reminderType')})
  item.done=item.kind===4&&!!old?.done&&old.date===item.date&&old.time===item.time
- saveDiary([item,...diaryRows().filter(x=>x!==old)],item.kind===4&&!item.done?'plans':'journal')
+ saveDiary([item,...diaryRows().filter(x=>x!==old)],item.kind===4&&!item.done?'plans':'journal').then(()=>{if(item.preference===1&&diaryRows().includes(item))previewEntry(item,true)})
  }
 }
 function diaryPage(dest,ctx={}){
@@ -1329,7 +1384,7 @@ function validateProfile(d){
  for(const k of ['children','shots'])if(d.modules?.[k]&&!Array.isArray(d.modules[k]))throw Error()
  const list=d.modules?.diary||[]
  if(!Array.isArray(list)||!list.every(r=>typeof r.member==='string'&&typeof r.title==='string'&&typeof r.date==='string'&&Number.isInteger(r.kind)&&r.kind>=0&&r.kind<5&&typeof r.id==='string'))throw Error()
- }else if((d.role!==undefined&&d.role!=='worker')||!d.worker||!d.area||d.modules?.diary)throw Error()
+ }else if((d.role!==undefined&&!['worker','anm','supervisor'].includes(d.role))||!d.worker||!d.area||d.modules?.diary)throw Error()
 }
 
 // India UIP age bands. Calendar anchors are review dates, never catch-up instructions.
@@ -1415,6 +1470,7 @@ function vEdit(id){
 function vForm(c,code){
  const row=vSchedule(c).find(r=>r.code===code),s=row.shot
  $('view').innerHTML='<section class="card">'+strip(esc(vName(code)),btn('vBack',t('Back','వెనక్కి')))+'<p>'+esc(c.name)+' · '+row.age+' · '+display(row.date)+'</p>'+notice(vGuide())+'<form id="shotForm" autocomplete="off">'+input('givenDate',t('Date actually given · blank if pending','టీకా ఇచ్చిన తేదీ · ఇవ్వకపోతే ఖాళీగా ఉంచండి'),s.given,'date','min="'+c.dob+'" max="'+today()+'"')+input('planDate',t('Clinic appointment for this dose','ఈ డోసు కోసం క్లినిక్ తేదీ'),s.plan,'date','min="'+c.dob+'" max="2100-12-31"')+input('clinic',t('Clinic or notes','క్లినిక్ లేదా గమనికలు'),s.clinic,'text','maxlength="150"')+input('certificate',t('Attach certificate · JPG, PNG or PDF up to 450 KB','ధ్రువపత్రం · JPG, PNG లేదా PDF 450 KB వరకు'),'','file','accept="image/jpeg,image/png,application/pdf"')+(s.cert?toolsLine(btn('vFile',t('Download file','ఫైల్ పొందండి')))+vCheck('removeFile',t('Remove attachment','ఫైల్ తొలగించండి')):'')+'<small>'+t('Stored locally. Back up after attaching. Changing a record clears its worker check.','పరికరంలో నిల్వ అవుతుంది. బ్యాకప్ తీసుకోండి. నమోదు మార్చితే ధ్రువీకరణ తొలగుతుంది.')+'</small>'+actions(submit(t('Save dose','డోసు సేవ్')),s.id?btn('vRemove',t('Delete','తొలగించు'),'danger'):'')+'</form></section>'+(s.given?'<section class="card">'+strip(t('ASHA verification','ఆశా ధ్రువీకరణ'))+(s.review?notice('✓ '+esc(s.review.worker)+' · '+esc(s.review.code)+' · '+esc(s.review.print)):'')+'<p>'+t('Ask your worker for a signed file for this dose. Compare the code directly with them. Local accounts do not prove employment.','ఈ డోసుకు కార్యకర్త సంతకం చేసిన ఫైల్ అడగండి. కోడ్‌ను వారితో పోల్చండి. స్థానిక ఖాతా ఉద్యోగానికి రుజువు కాదు.')+'</p>'+input('receipt',t('Signed file','సంతకం చేసిన ఫైల్'),'','file','accept=".json,application/json"')+btn('vVerify',t('Check file','ఫైల్ తనిఖీ చేయండి'))+'</section>':'')
+ $('view').insertAdjacentHTML('beforeend',toolsLine(btn('doseIssue',t('Flag a date mismatch','తేదీ తేడా నమోదు చేయండి')),btn('portal','U-WIN ↗','','U-WIN')))
  $('shotForm').oninput=()=>dirty=true
  $('shotForm').onsubmit=async e=>{
  e.preventDefault();if(busy)return
@@ -1440,6 +1496,7 @@ const vAlertKey=()=> 'v-alert-'+storeName
 let vLastNotice=''
 function vAlertDates(){
  const dates=new Set()
+ for(const r of upcoming())if(r.confirmed&&r.preference===3&&r.date>=today()){const early=vShift(r.date,0,-1);if(early>=today())dates.add(early);dates.add(r.date)}
  for(const c of vKids())for(const r of vSchedule(c)){
  if(r.status==='given')continue
  if(r.due>=today()){
@@ -1485,7 +1542,7 @@ function vAlerts(){
  if(demo)return toast(t('Use a personal account for alerts.','అలర్టులకు వ్యక్తిగత ఖాతా వాడండి.'))
  const native=vNative(),on=native?RegisterFiles.enabled(storeName):!!localStorage.getItem(vAlertKey())
  const allowed=native?RegisterFiles.allowed():('Notification' in window&&Notification.permission==='granted')
- dialog(t('Calendar alerts','క్యాలెండర్ అలర్టులు'),notice(native?t('Android reminders can appear in the background. Times may vary.','ఆండ్రాయిడ్‌లో యాప్ మూసినా అలర్టులు రావచ్చు. సమయం మారవచ్చు.'):t('Website alerts work while the diary is open and unlocked. For closed tabs download the calendar and import it into a calendar app.','డైరీ తెరిచి ఉన్నప్పుడే వెబ్ అలర్టులు వస్తాయి. ఇతర సమయాలకు క్యాలెండర్ డౌన్‌లోడ్ చేసి క్యాలెండర్ యాప్‌లో చేర్చండి.'))+'<p>'+t('One generic alert for all children, 7 days before, on the review date and after a missed date. No names on the lock screen.','అందరి కోసం ఒకే అలర్టు. 7 రోజుల ముందు, సమీక్ష రోజు, గడువు దాటిన తర్వాత. పేర్లు చూపించము.')+'</p><b>'+(on&&!allowed?t('Blocked · allow notifications in device settings','పరికర సెట్టింగుల్లో నోటిఫికేషన్లకు అనుమతి ఇవ్వండి'):on?t('Enabled','ఆన్'):t('Off','ఆఫ్'))+'</b>',on?t('Turn off','ఆఫ్ చేయండి'):t('Enable','ఆన్ చేయండి'),async()=>{
+ dialog(t('Calendar alerts','క్యాలెండర్ అలర్టులు'),notice(native?t('Android reminders can appear in the background. Times may vary.','ఆండ్రాయిడ్‌లో యాప్ మూసినా అలర్టులు రావచ్చు. సమయం మారవచ్చు.'):t('Website alerts work while the diary is open and unlocked. For closed tabs download the calendar and import it into a calendar app.','డైరీ తెరిచి ఉన్నప్పుడే వెబ్ అలర్టులు వస్తాయి. ఇతర సమయాలకు క్యాలెండర్ డౌన్‌లోడ్ చేసి క్యాలెండర్ యాప్‌లో చేర్చండి.'))+'<p>'+t('One generic alert for all children, 7 days before, on the review date and after a missed date. Also covers selected confirmed appointments the day before and on the date. No names on the lock screen.','అందరి కోసం ఒకే అలర్టు. 7 రోజుల ముందు, సమీక్ష రోజు, గడువు దాటిన తర్వాత. ఎంచుకున్న అపాయింట్‌మెంట్ ముందు రోజు, అదే రోజు కూడా. పేర్లు చూపించము.')+'</p><b>'+(on&&!allowed?t('Blocked · allow notifications in device settings','పరికర సెట్టింగుల్లో నోటిఫికేషన్లకు అనుమతి ఇవ్వండి'):on?t('Enabled','ఆన్'):t('Off','ఆఫ్'))+'</b>',on?t('Turn off','ఆఫ్ చేయండి'):t('Enable','ఆన్ చేయండి'),async()=>{
  try{
  if(native)RegisterFiles.remind(storeName,on?'off':vAlertDates().join(','),te,true)
  else if(on)localStorage.removeItem(vAlertKey())
@@ -1617,6 +1674,349 @@ function vWorkerButton(old){
  $('view').insertAdjacentHTML('beforeend','<section class="card">'+strip(t('Family verification','కుటుంబ ధ్రువీకరణ'))+notice(t('Save a given dose with birth date first, then reopen it to sign.','పుట్టిన తేదీతో ఇచ్చిన డోసు సేవ్ చేసి సంతకం కోసం మళ్లీ తెరవండి.'))+(ok?btn('signDose',t('Sign saved dose','సేవ్ చేసిన డోసుకు సంతకం చేయండి'),'primary',old.id):'')+'<p id="workerProof"></p></section>')
 }
 
+const reviewer=()=>['anm','supervisor'].includes(data?.role)
+const roleLabel=k=>k==='anm'?t('ANM','ఏఎన్‌ఎం'):k==='supervisor'?t('Supervisor','పర్యవేక్షకులు'):workerTitle()
+const labels2=()=>({route:t('Household tasks','ఇంటి పనులు'),shift:t('Daily summary','రోజువారీ సారాంశం'),cases:t('Review cases','సమీక్ష కేసులు'),pay:t('Incentives','ప్రోత్సాహకాలు'),guide:t('Guide & pilot','మార్గదర్శి, ప్రయోగం')})
+const fieldNav=()=>Object.entries(labels2()).filter(([k])=>!reviewer()||['cases','guide'].includes(k))
+const fieldMenu=()=>'<div class="fieldnav">'+fieldNav().map(([k,s])=>btn(k,s,tab===k?'primary':'')).join('')+'</div>'
+const saveField=(patch,dest=tab)=>update({...data,...patch},dest,t('Saved','సేవ్ అయింది'))
+const stash=(k,rows,dest=tab)=>saveField({modules:{...data.modules,[k]:rows}},dest)
+const fieldSelect=(id,title,list,v=0)=>'<label>'+title+'<select id="'+id+'">'+options(list,v)+'</select></label>'
+const val=id=>$(id).value.trim()
+const bad=s=>$('modalErr').textContent=s
+const must=()=>bad(t('Complete all required details.','అన్ని తప్పనిసరి వివరాలు నమోదు చేయండి.'))
+const outcomes=()=>[t('Contacted','కలిశారు'),t('Unavailable','అందుబాటులో లేరు'),t('Call again','మళ్లీ కాల్ చేయండి'),t('Reschedule','తేదీ మార్చు'),t('Reopened','మళ్లీ తెరిచారు')]
+const taskName=k=>({next:t('Home visit','ఇంటి సందర్శన'),anc:t('Antenatal visit','గర్భధారణ పరీక్ష'),edd:t('Expected delivery','అంచనా ప్రసవం'),vac:t('Vaccination','టీకా'),manual:t('Assigned visit','కేటాయించిన సందర్శన')})[k]
+function taskSources(d){
+ const items=[]
+ function add(r,kind,date,k){
+ if(date)items.push({id:kind+'-'+r.id+'-'+date,source:r.id,kind,date,k,r})
+ }
+ for(const r of d.rows)add(r,'next',r.next,'repeat')
+ for(const r of d.modules?.pregnancy||[])if(r.state==='0'){add(r,'anc',r.next,'pregnancy');add(r,'edd',r.edd,'pregnancy')}
+ for(const r of d.modules?.vaccination||[])add(r,'vac',r.next,'vaccination')
+ for(const r of d.modules?.assigned||[])add(r,'manual',r.date,'assigned')
+ return items
+}
+function allTasks(){
+ const logs=new Map()
+ for(const l of getRows('contacts'))if(!logs.has(l.task))logs.set(l.task,l)
+ const latest=new Map(uniquePeople(sorted()).map(r=>[r.person,r]))
+ return taskSources(data).map(x=>{
+ const log=logs.get(x.id),p=x.r.person&&latest.get(x.r.person)
+ const village=x.r.village||p?.village||data.area,house=x.r.family||p?.family||x.r.address
+ const group=JSON.stringify([norm(village),norm(house)||x.id])
+ return {...x,original:x.date,date:log?.next||x.date,log,closed:log?.done,owner:log?.owner||x.r.owner||data.worker,village,house,group,label:taskName(x.kind)+(x.r.vaccine?' · '+x.r.vaccine:'')}
+ }).sort((a,b)=>a.date.localeCompare(b.date))
+}
+function events(){return allTasks().filter(x=>!x.closed)}
+const currentTask=id=>allTasks().find(x=>x.id===id)
+let routeMode='all',shiftDate=''
+function routePage(){
+ const items=allTasks(),active=items.filter(x=>!x.closed)
+ const groups=[...groupBy(items.filter(x=>routeMode==='closed'?x.closed:!x.closed&&(routeMode!=='due'||x.date<=today())),x=>x.group)]
+ const rank=g=>{const i=(data.routeOrder||[]).indexOf(g);return i<0?Infinity:i}
+ groups.sort(([a],[b])=>rank(a)-rank(b))
+ const row=x=>'<article class="task">'+strip(esc(x.r.name),'<span class="vTag '+(x.closed?'given':x.date<today()?'review':'now')+'">'+display(x.date)+'</span>')+'<b>'+esc(x.label)+'</b><small>'+esc([x.owner,x.r.address,x.log?outcomes()[x.log.result]:''].filter(Boolean).join(' · '))+'</small>'+toolsLine(...(x.closed?[4]:[0,1,2,3]).map(i=>btn('outcome'+i,outcomes()[i],i===0?'primary':'',x.id)),btn('trace',t('History','చరిత్ర'),'pill',x.id),x.kind==='manual'?'':btn('source',t('Open record','రికార్డు తెరువు'),'pill',x.id))+'</article>'
+ $('view').innerHTML=fieldMenu()+strip(labels2().route,btn('assignVisit',t('＋ Assign visit','＋ సందర్శన'),'primary'))+summaryStats([active.length,t('Open','పెండింగ్')],[active.filter(x=>x.date<today()).length,t('Overdue','గడువు దాటినవి')],[items.length-active.length,t('Completed','పూర్తి')])+toolsLine(...['all','due','closed'].map((k,i)=>btn('routeFilter',[t('All open','అన్నీ'),t('Due now','నేడు'),t('Completed','పూర్తి')][i],k===routeMode?'primary':'',k)))+notice(t('Use arrows to plan stops. Contact does not confirm a clinical service.','బాణాలతో క్రమం మార్చండి. కలిసినంత మాత్రాన సేవ అందినట్లు కాదు.'))+(groups.map(([g,rows],i)=>'<section class="card">'+strip((i+1)+'. '+esc([rows[0].village,rows[0].house].filter(Boolean).join(' · ')),toolsLine(i?btn('moveUp','↑','',rows[0].id):'',i<groups.length-1?btn('moveDown','↓','',rows[0].id):''))+rows.map(row).join('')+'</section>').join('')||none(t('No tasks in this view.','ఇక్కడ పనులు లేవు.')))
+ for(const b of document.querySelectorAll('[data-a=moveUp],[data-a=moveDown]'))b.onclick=e=>{
+ e.stopPropagation();if(busy)return
+ const keys=groups.map(g=>g[0]),i=keys.indexOf(currentTask(b.dataset.id).group),j=i+(b.dataset.a==='moveUp'?-1:1)
+ ;[keys[i],keys[j]]=[keys[j],keys[i]]
+ saveField({routeOrder:[...keys,...(data.routeOrder||[]).filter(k=>!keys.includes(k))]})
+ }
+}
+function assignVisit(){
+ dialog(t('Assigned visit','కేటాయించిన సందర్శన'),input('ref','ID','','text','required maxlength=40')+input('who',labels()[0],'','text','required maxlength=80')+input('where',t('Village','గ్రామం'),data.area,'text','required maxlength=80')+input('house',t('Household code','ఇంటి కోడ్'),'','text','required maxlength=60')+input('owner',t('Owner','బాధ్యులు'),data.worker,'text','required maxlength=50')+input('when',t('Due date','గడువు'),today(),'date','required'),t('Add','చేర్చండి'),async()=>{
+ const ref=val('ref')
+ if(['ref','who','where','house','owner'].some(k=>!val(k)))return must()
+ if(getRows('assigned').some(r=>norm(r.ref)===norm(ref)))return bad(t('Duplicate ID','ఈ ఐడీ ఉంది'))
+ const r={id:uidCare(),ref,date:val('when'),name:val('who'),village:val('where'),family:val('house'),owner:val('owner')}
+ modal.close();routeMode='all';await stash('assigned',[r,...getRows('assigned')])
+ })
+}
+function contact(x,result,prior){
+ const done=result===0
+ dialog(outcomes()[result],notice(esc(x.r.name)+' · '+esc(x.label))+
+ (prior?fieldSelect('correctOutcome',t('Correct outcome','ఫలితం మార్చండి'),outcomes(),result):'')+input('owner',t('Responsible worker','బాధ్యులు'),prior?.owner||x.owner,'text','required maxlength=60')+
+ input('nextTask',done?t('Next date if still open','ఇంకా అవసరమైతే తదుపరి తేదీ'):t('Next date','తదుపరి తేదీ'),prior?.next||(done?'':offset(1)),'date','min="'+(prior?prior.date:today())+'" '+(done||prior?'':'required'))+
+ input('question',t('Unresolved question','పెండింగ్ ప్రశ్న'),prior?.question,'text','maxlength=180')+notice(t('Only a contact with no next date and no question closes this task.','మరో తేదీ, ప్రశ్న లేనప్పుడే ఈ పని పూర్తవుతుంది.')),t('Save','సేవ్'),async()=>{
+ if(prior)result=+val('correctOutcome')
+ const question=val('question'),next=val('nextTask')
+ if(!val('owner')||((question||result!==0)&&!next))return bad(t('Add an owner and a follow-up date for open questions.','బాధ్యులు, తదుపరి తేదీ నమోదు చేయండి.'))
+ const l={id:uidCare(),task:x.id,source:x.source,kind:x.kind,name:x.r.name,ref:x.r.ref||x.source,house:x.house,village:x.village,owner:val('owner'),result,date:prior?.date||today(),at:new Date().toISOString(),question,next,done:result===0&&!next,corrects:prior?.id}
+ modal.close();await stash('contacts',[l,...getRows('contacts')])
+ })
+}
+function traceTask(x){
+ const rows=getRows('contacts').filter(l=>l.task===x.id)
+ dialog(esc(x.r.name),notice(esc(x.r.ref||x.source)+' · '+display(x.original))+rows.map(l=>'<p>'+display(l.date)+' · '+esc([l.owner,outcomes()[l.result],l.question,l.next].filter(Boolean).join(' · '))+'</p>').join(''),t('OK','సరే'),async()=>modal.close())
+}
+function shiftPage(){
+ shiftDate=shiftDate||today()
+ const replaced=new Set(getRows('contacts').map(x=>x.corrects))
+ const logs=getRows('contacts').filter(l=>l.date===shiftDate&&!replaced.has(l.id))
+ const open=events().filter(x=>x.log?.question)
+ $('view').innerHTML=fieldMenu()+'<section class="card">'+strip(labels2().shift,btn('shiftExcel',t('Excel','ఎక్సెల్')))+input('shiftDay',t('Date','తేదీ'),shiftDate,'date','max="'+today()+'"')+summaryStats([logs.length,t('Actions','చర్యలు')],[logs.filter(l=>l.done).length,t('Closed','పూర్తి')],[open.length,t('Questions','ప్రశ్నలు')])+logs.map(l=>'<article class="task">'+strip(esc(l.name),currentTask(l.task)?.log?.id===l.id?btn('correctLog',editText(),'pill',l.id):'')+esc([outcomes()[l.result],l.owner,l.question,l.next].filter(Boolean).join(' · '))+toolsLine(btn('logCase',t('Flag for review','సమీక్షకు పంపండి'),'pill',l.id))+'</article>').join('')+strip(t('Still unresolved','ఇంకా పెండింగ్'))+open.map(x=>'<p>'+esc(x.r.name+' · '+x.log.question)+' · '+display(x.date)+'</p>').join('')+notice(t('Review the entries and save an encrypted backup after your shift.','వివరాలు చూసి పని తర్వాత బ్యాకప్ తీసుకోండి.'))+btn('settings',t('Backup settings','బ్యాకప్ సెట్టింగులు'))+'</section>'
+ $('shiftDay').onchange=e=>{shiftDate=e.target.value;shiftPage()}
+ lastExport=[['Reference','Date','Contact outcome','Issue','Owner','Next date'],...logs.map(l=>[l.ref,l.date,outcomes()[l.result],l.question,l.owner,l.next])]
+}
+function fieldExcel(){
+ const rows=lastExport
+ dialog(t('Review export','ఎగుమతి తనిఖీ'),notice(t('Unencrypted. Use only when approved. No portal submission.','రక్షణ లేని ఫైల్. అనుమతితో మాత్రమే వాడండి. పోర్టల్‌కు పంపబడదు.'))+dataGrid(rows[0],rows.slice(1).map(x=>['',x])),t('Download','డౌన్‌లోడ్'),async()=>{
+ modal.close();busy=true
+ try{await file((demo?'SAMPLE-':'')+'ASHA-'+tab+'-'+(tab==='shift'?shiftDate:today()).slice(0,7)+'.xlsx',await workbook(rows))}catch{err(t('Export failed','ఎగుమతి విఫలమైంది'))}finally{busy=false}
+ })
+}
+const caseStates=()=>[t('Needs review','సమీక్ష అవసరం'),t('Under review','సమీక్షలో'),t('Reported as checked','తనిఖీ చేసినట్లు సమాచారం'),t('Reopened','మళ్లీ తెరిచారు')]
+const ownerRoles=()=>[roleLabel('anm'),roleLabel('supervisor'),t('Vaccinator','టీకా సిబ్బంది'),workerTitle()]
+const issueTypes=()=>[t('Date mismatch','తేదీల తేడా'),t('Missing record','రికార్డు లేదు'),t('Duplicate reference','పునరావృత ఐడీ'),t('Other question','ఇతర ప్రశ్న')]
+function caseText(r){
+ return '<p>'+esc([r.ref,r.date,issueTypes()[r.issue],r.contact,ownerRoles()[r.owner],r.next].filter(Boolean).join(' · '))+'</p>'+notice(t('Reported','తెలిపినది')+' · '+esc(r.reported||'—')+'<br>'+t('Documented','నమోదైనది')+' · '+esc(r.documented||'—'))+r.history.map(h=>'<p>'+esc([h.when,h.by,caseStates()[h.state],h.note].join(' · '))+'</p>').join('')
+}
+function casePage(){
+ const rows=getRows('cases')
+ $('view').innerHTML=fieldMenu()+strip(labels2().cases,btn('addCase',t('＋ Flag issue','＋ సమస్య'),'primary'))+toolsLine(btn('receive',t('Import encrypted case','కేసు దిగుమతి')),btn('caseExcel',t('Review report','నివేదిక')),btn('guide',t('Official portals','అధికారిక పోర్టళ్లు')))+notice(t('Local review only. Verify through authorized staff. Do not enter names, passwords or portal IDs. Use a PHC-approved case code.','స్థానిక సమీక్ష మాత్రమే. అధికార సిబ్బందితో తనిఖీ చేయండి. పేర్లు, పాస్‌వర్డ్‌లు, పోర్టల్ ఐడీలు వాడకండి. అనుమతించిన కోడ్ వాడండి.'))+summaryStats([rows.length,t('Cases','కేసులు')],[rows.filter(r=>r.state!==2).length,t('Open','పెండింగ్')],[rows.filter(r=>r.state!==2&&r.next<today()).length,t('Overdue','గడువు దాటినవి')])+rows.map(r=>'<section class="card">'+strip(esc(r.ref),'<span class="vTag">'+caseStates()[r.state]+'</span>')+caseText(r)+toolsLine(btn('reviewCase',r.state===2?caseStates()[3]:t('Review','సమీక్ష'),'primary',r.id),btn('sendCase',t('Preview handoff','పంపే ముందు చూడండి'),'',r.id))+'</section>').join('')
+ lastExport=[['Case code','Visit date','Contact','Issue','Owner','Next date','Local status','Last reviewer','Checked at'],...rows.map(r=>[r.ref,r.date,r.contact,issueTypes()[r.issue],ownerRoles()[r.owner],r.next,caseStates()[r.state],r.history.at(-1).by,r.history.at(-1).when])]
+}
+function newCase(log){
+ dialog(t('Flag an issue','సమస్య నమోదు'),input('ref',t('Case code','కేసు కోడ్'),'','text','required maxlength=40')+input('when',t('Visit date','సందర్శన తేదీ'),log?.date||today(),'date','required max="'+today()+'"')+fieldSelect('contactType',t('Contact','సంప్రదింపు'),[...outcomes().slice(0,3),t('Family report','కుటుంబ సమాచారం')],log?.result<3?log.result:3)+fieldSelect('issue',t('Issue','సమస్య'),issueTypes())+pair(input('reported',t('Reported date','తెలిపిన తేదీ'),'','date'),input('documented',t('Documented date','నమోదైన తేదీ'),'','date'))+fieldSelect('owner',t('Owner','బాధ్యులు'),ownerRoles())+input('nextTask',t('Next check','తదుపరి తనిఖీ'),offset(1),'date','required min="'+today()+'"'),t('Save','సేవ్'),async()=>{
+ const ref=val('ref'),reported=val('reported'),documented=val('documented'),issue=+val('issue')
+ if(!ref||(!issue&&(!reported||!documented||reported===documented)))return bad(t('Enter a code and two different dates for a mismatch.','కోడ్, తేడా ఉన్న రెండు తేదీలు ఇవ్వండి.'))
+ if(getRows('cases').some(r=>norm(r.ref)===norm(ref)))return bad(t('Code already exists. Review that case.','కోడ్ ఉంది. ఆ కేసు చూడండి.'))
+ const r={id:uidCare(),ref,issue,date:val('when'),contact:$('contactType').selectedOptions[0].textContent,owner:+val('owner'),reported,documented,next:val('nextTask'),state:0,history:[{when:new Date().toISOString(),by:data.worker,state:0,note:''}]}
+ modal.close();await stash('cases',[r,...getRows('cases')],'cases')
+ })
+}
+function reviewCase(r){
+ dialog(esc(r.ref),caseText(r)+fieldSelect('owner',t('Owner','బాధ్యులు'),ownerRoles(),r.owner)+input('reviewNote',t('Review notes · no names','సమీక్ష · పేర్లు వద్దు'),'','text','required maxlength=150')+input('nextTask',t('Next check if open','తదుపరి తనిఖీ'),offset(1),'date','min="'+today()+'"')+(reviewer()&&r.state!==2?vCheck('confirmCase',t('Authorized staff checked the official record and resolved this discrepancy','అధికార సిబ్బంది అసలు రికార్డు చూసి సమస్య పరిష్కరించారు')):''),r.state===2?caseStates()[3]:t('Save review','సమీక్ష సేవ్'),async()=>{
+ const state=r.state===2?3:$('confirmCase')?.checked?2:1,note=val('reviewNote')
+ if(!note||state!==2&&!val('nextTask'))return must()
+ const changed={...r,state,owner:+val('owner'),next:state===2?'':val('nextTask'),history:[...r.history,{state,by:data.worker,when:new Date().toISOString(),note}]}
+ modal.close();await stash('cases',getRows('cases').map(x=>x===r?changed:x))
+ })
+}
+function sendCase(r){
+ dialog(t('Private handoff','వ్యక్తిగత బదిలీ'),caseText(r)+notice(t('Only this case and review history are included. Use approved channels. Give the password separately.','ఈ కేసు, సమీక్ష చరిత్ర మాత్రమే. అనుమతించిన మార్గంలో పంపండి. పాస్‌వర్డ్ వేరుగా ఇవ్వండి.'))+input('recipient',t('Recipient staff code','సిబ్బంది కోడ్'),'','text','required maxlength=32')+input('packetPass',t('File password · use 12+ unique characters','ఫైల్ పాస్‌వర్డ్ · కనీసం 12 అక్షరాలు'),'','password','required minlength=12'),t('Save encrypted file','ఎన్‌క్రిప్ట్ చేసిన ఫైల్ సేవ్'),async()=>{
+ const to=val('recipient'),pw=val('packetPass')
+ if(!to||pw.length<12)return must()
+ busy=true
+ try{
+ const salt=encode(bytes(16)),iv=bytes(12),k=await derive(pw,salt)
+ const cipher=encode(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,utf.encode(JSON.stringify({to,r,practice:demo})))))
+ await file('ASHA-case.json',new Blob([JSON.stringify({salt,iv:encode(iv),cipher})],{type:'application/json'}));modal.close()
+ }catch{bad(t('Could not export','ఎగుమతి విఫలమైంది'))}finally{busy=false}
+ })
+}
+function receiveCase(){
+ dialog(t('Open handoff','కేసు తెరవండి'),input('packet','ASHA-case.json','','file','required')+input('packetPass',t('File password','ఫైల్ పాస్‌వర్డ్'),'','password','required'),t('Preview','ముందుగా చూడండి'),async()=>{
+ busy=true
+ try{
+ const f=$('packet').files[0];if(f.size>256000)throw Error()
+ const pw=val('packetPass'),p=JSON.parse(await f.text()),k=await derive(pw,p.salt)
+ const {to,r,practice}=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(p.iv)},k,decode(p.cipher))))
+ if(norm(to)!==norm(data.worker)||practice!==demo||!r.id||!r.ref||!r.date||!r.history?.length||r.state!==2&&!r.next||!caseStates()[r.state]||!issueTypes()[r.issue]||!ownerRoles()[r.owner])throw Error()
+ const rows=getRows('cases'),old=rows.find(x=>x.id===r.id)
+ if(rows.some(x=>x!==old&&norm(x.ref)===norm(r.ref))||old&&(old.ref!==r.ref||old.history.length>=r.history.length||JSON.stringify(old.history)!==JSON.stringify(r.history.slice(0,old.history.length))))return bad(t('Duplicate or conflicting history. Check the source.','పునరావృతం లేదా చరిత్ర తేడా ఉంది. తనిఖీ చేయండి.'))
+ modal.close()
+ dialog(t('Check sender separately','పంపినవారిని నిర్ధారించండి'),caseText(r)+notice(t('The file password does not verify a staff identity. Check the source before accepting.','ఫైల్ పాస్‌వర్డ్ సిబ్బంది గుర్తింపును నిర్ధారించదు. మూలం తనిఖీ చేయండి.')),t('Accept case','కేసు స్వీకరించండి'),async()=>{modal.close();await stash('cases',[r,...rows.filter(x=>x!==old)])})
+ }catch{bad(t('Check recipient, file, password and demo mode.','గ్రహీత, ఫైల్, పాస్‌వర్డ్, డెమో తనిఖీ చేయండి.'))}finally{busy=false}
+ })
+}
+const amounts=()=>[t('Estimated','అంచనా'),t('Claimed','క్లెయిమ్'),t('Approved','ఆమోదం'),t('Paid','చెల్లింపు')]
+const noRate=()=>t('Rate unverified','రేటు నిర్ధారణ కాలేదు')
+function payPage(){
+ const rows=getRows('claims')
+ $('view').innerHTML=fieldMenu()+strip(labels2().pay,btn('addClaim',t('＋ Activity','＋ కార్యకలాపం'),'primary'))+notice(t('Use approved state rules only. Estimates require evidence, circular, effective date, eligibility and a verified rate.','ఆమోదించిన రాష్ట్ర నియమాలు మాత్రమే. ఆధారం, ఉత్తర్వు, తేదీ, అర్హత, రేటు అవసరం.'))+'<section class="card">'+amounts().map((a,i)=>strip(a,'₹ '+(rows.reduce((n,r)=>n+Math.round(100*Number(r.values[i])),0)/100).toFixed(2))).join('')+btn('payExcel',t('Excel','ఎక్సెల్'))+'</section>'+rows.map(r=>'<section class="card">'+strip(esc(r.activity),btn('editClaim',editText(),'',r.id))+'<small>'+esc([r.date,r.evidence,r.circular].join(' · '))+'</small>'+r.values.map((v,i)=>'<p>'+amounts()[i]+' · '+(v===''?(i?'—':noRate()):'₹ '+esc(v))+'</p>').join('')+'</section>').join('')
+ lastExport=[['Date','Activity','Evidence','Circular','Effective','Eligibility','Rate','Count',...amounts()],...rows.map(r=>[r.date,r.activity,r.evidence,r.circular,r.effective,r.rule,r.rate,r.units,...r.values.map(v=>v===''?'':+v)])]
+}
+function claimForm(r={}){
+ const money='min="0" max="10000000" step="0.01"'
+ dialog(labels2().pay,input('activity',t('Activity','పని'),r.activity,'text','required maxlength=90')+input('when',t('Date','తేదీ'),r.date||today(),'date','required max="'+today()+'"')+input('evidence',t('Evidence reference','ఆధారం కోడ్'),r.evidence,'text','required maxlength=90')+input('circular',t('State circular','రాష్ట్ర ఉత్తర్వు'),r.circular)+input('effective',t('Effective from','అమలు తేదీ'),r.effective,'date')+input('rule',t('Eligibility rule','అర్హత నియమం'),r.rule)+pair(input('rate',t('Rate ₹','రేటు ₹'),r.rate,'number',money),input('units',t('Count','సంఖ్య'),r.units||1,'number','min=1 max=100000 required'))+vCheck('verifiedRate',t('Checked rate and eligibility with facilitator','సమన్వయకర్తతో రేటు, అర్హత తనిఖీ చేశాను'),r.values?.[0]!=null&&r.values[0]!=='')+amounts().slice(1).map((a,i)=>input('amount'+i,a+' ₹',r.values?.[i+1],'number',money)).join(''),t('Save','సేవ్'),async()=>{
+ const x={id:r.id||uidCare(),activity:val('activity'),date:val('when'),evidence:val('evidence'),circular:val('circular'),effective:val('effective'),rule:val('rule'),rate:val('rate'),units:val('units')}
+ if(!x.activity||!x.evidence)return must()
+ const valid=x.circular&&x.effective&&x.effective<=x.date&&x.rule&&x.rate&&$('verifiedRate').checked
+ x.values=[valid?(Math.round(+x.rate*100)*x.units/100).toFixed(2):'','0','1','2'].map((v,i)=>i?val('amount'+v):v)
+ modal.close();await stash('claims',[x,...getRows('claims').filter(y=>y!==r)])
+ })
+}
+const vaccineOptions=()=>'<datalist id="vaccinesList">'+vKeys.map(k=>'<option value="'+esc(vName(k))+'">'+esc(k)+'</option>').join('')+'</datalist>'
+function adaptDiary(){
+ const k=+$('diaryKind').value
+ const labels=[t('Reason for visit','సందర్శన కారణం'),t('Medicine name','మందు పేరు'),t('Vaccine name','టీకా పేరు'),t('Health concern','ఆరోగ్య సమస్య'),t('Appointment purpose','అపాయింట్‌మెంట్ ఉద్దేశం')]
+ $('diaryTitle').parentElement.firstChild.nodeValue=labels[k]+' *'
+ $('diaryTitle').setAttribute('list',k===2?'vaccinesList':'')
+ $('diaryTitle').placeholder=k===2?t('Search or type a vaccine','టీకా వెతకండి లేదా టైప్ చేయండి'):''
+ $('appointmentInfo').hidden=k!==4
+ $('vaxHelp').hidden=k!==2
+}
+function extraDiary(r){
+ $('diaryTitle').parentElement.insertAdjacentHTML('afterend',vaccineOptions()+'<div id="vaxHelp">'+notice(t('For calendar reminders use Vaccines. This is a diary note.','క్యాలెండర్ గుర్తింపులకు టీకాలు వాడండి. ఇది డైరీ గమనిక.'))+'</div><div id="appointmentInfo">'+input('place',t('Clinic / location','క్లినిక్ / స్థలం'),r.place,'text','maxlength=100')+input('bring',t('Items to bring','తీసుకురావాల్సినవి'),r.bring,'text','maxlength=150')+input('phoneClinic',t('Contact for changes','మార్పుల కోసం సంప్రదించండి'),r.phone,'tel','maxlength=50')+vCheck('clinicDate',t('Clinic confirmed this date','క్లినిక్ ఈ తేదీ నిర్ధారించింది'),r.confirmed)+fieldSelect('reminderType',t('Reminder preference','గుర్తింపు ఎంపిక'),[t('Private diary','వ్యక్తిగత డైరీ'),t('Paper reminder','కాగితం'),t('No reminder','గుర్తింపు వద్దు'),t('Diary + optional device alert','డైరీ + పరికర అలర్టు')],r.preference)+'</div>')
+ $('diaryKind').onchange=adaptDiary
+ $('diaryDate').addEventListener('input',()=>$('clinicDate').checked=false)
+ adaptDiary()
+}
+function appointmentInfo(r){
+ if(r.kind!==4)return ''
+ return notice([r.confirmed?t('Clinic date confirmed by family','కుటుంబం తెలిపిన నిర్ధారిత తేదీ'):t('Check with clinic','క్లినిక్‌తో నిర్ధారించండి'),r.place,r.bring?t('Bring ','తీసుకురండి ')+r.bring:'',r.phone].filter(Boolean).map(esc).join(' · '))
+}
+function previewEntry(r,paper=false,correction=false){
+ const lines=[[t('Date','తేదీ'),[r.date,r.time].filter(Boolean).join(' ')],[t('Location','స్థలం'),r.place],[t('Bring','తీసుకురండి'),r.bring],[t('Clinic','క్లినిక్'),r.phone]]
+ if(!paper)lines.push([t('Entry','నమోదు'),r.title],[t('Person','వ్యక్తి'),r.member],[t('Notes','గమనికలు'),r.note],[t('Question','ప్రశ్న'),r.question])
+ if(r.kind===4)lines.push([t('Date status','తేదీ స్థితి'),r.confirmed?t('Clinic confirmed per family','కుటుంబం ప్రకారం నిర్ధారణ'):t('Check with clinic','క్లినిక్‌లో తనిఖీ చేయండి')])
+ const title=correction?t('Correction request','సవరణ అభ్యర్థన'):paper?t('Paper reminder','కాగితం గుర్తింపు'):t('Private preview','వ్యక్తిగత ప్రివ్యూ')
+ dialog(title,input('shareTo',t('Intended recipient','గ్రహీత'),paper?t('My copy','నా కాపీ'):'','text','required maxlength=65')+lines.map(([l,v],i)=>v?vCheck('share'+i,l+' · '+esc(v),i<5||i===8||correction&&i===7):'').join('')+'<div class="hintbox" id="sharePreview"></div><small>'+t('Personal copy only. Saves an unencrypted image. It may remain after sharing. You choose how to deliver it.','వ్యక్తిగత కాపీ. రక్షణ లేని చిత్రం సేవ్ అవుతుంది. పంచుకున్న తర్వాత కూడా ఉండవచ్చు. పంపే విధానం మీ ఇష్టం.')+'</small>',t('Save image','చిత్రం సేవ్'),async()=>{
+ if(!val('shareTo')||!lines.some((x,i)=>$('share'+i)?.checked))return must()
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
+ canvas.width=1100;canvas.height=110+preview().length*55;g.fillStyle='#fff';g.fillRect(0,0,1100,canvas.height);g.fillStyle='#104f49';g.font='30px sans-serif'
+ preview().forEach((s,i)=>g.fillText(s,40,65+i*55,1020))
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve))
+ if(!modal.open||!$('sharePreview')||(!r.temporary&&(!personal()||!diaryRows().includes(r))))return
+ modal.close();await file('ASHA-family.png',blob)
+ })
+ function preview(){
+ const items=[t('Personal copy · ','వ్యక్తిగత కాపీ · ')+title,t('For ','గ్రహీత ')+val('shareTo'),...lines.flatMap(([l,v],i)=>$('share'+i)?.checked?[l+' · '+v]:[])]
+ return items.flatMap(s=>s.match(/.{1,52}/gu)||[])
+ }
+ const draw=()=>$('sharePreview').textContent=preview().join('\n')
+ $('dialogForm').oninput=draw;draw()
+}
+function familyIssue(r){
+ dialog(t('Ask the clinic to check','క్లినిక్‌లో తనిఖీ కోరండి'),notice(t('This flag stays local. Show the preview to clinic staff. Use U-WIN for official vaccination records.','ఈ గుర్తు ఇక్కడే ఉంటుంది. క్లినిక్ సిబ్బందికి ప్రివ్యూ చూపండి. అధికారిక టీకా రికార్డులకు యు-విన్ వాడండి.'))+input('issueNote',t('What seems incorrect?','ఏది తప్పుగా ఉంది?'),r.question,'text','maxlength=200')+(r.question?vCheck('fixed',t('Clinic resolved this question','క్లినిక్ సమస్య పరిష్కరించింది')):''),t('Save','సేవ్'),async()=>{
+ const fixed=$('fixed')?.checked,question=fixed?'':val('issueNote')
+ if(!question&&!fixed)return must()
+ modal.close();await saveDiary(diaryRows().map(x=>x===r?{...r,question}:x),'journal')
+ })
+}
+const portals={RCH:'https://rch.mohfw.gov.in/RCH/', 'U-WIN':'https://uwin.mohfw.gov.in/',ABDM:'https://abdm.gov.in/'}
+function openPortal(id){
+ if(!Object.hasOwn(portals,id))return
+ dialog(id,notice(esc(portals[id])+' · '+t('External site. No records are sent. Log in only on the official site.','బయటి సైట్. రికార్డులు పంపబడవు. అధికారిక సైట్‌లో మాత్రమే లాగిన్ అవ్వండి.')),t('Open website','వెబ్‌సైట్ తెరువు'),async()=>{
+ modal.close()
+ if(typeof RegisterFiles!=='undefined'&&RegisterFiles.portal)RegisterFiles.portal(id)
+ else window.open(portals[id],'_blank','noopener,noreferrer')
+ })
+}
+function familyActions(r){
+ return (r.question?notice(esc(r.question)):'')+toolsLine(btn('shareEntry',t('Preview copy','కాపీ చూడండి'),'',r.id),r.kind===4?btn('paper',t('Paper card','కాగితం కార్డు'),'',r.id):'',btn('flagEntry',r.question?t('Review flag','సమీక్షించండి'):t('Flag issue','సమస్య'),'',r.id),r.question?btn('requestFix',t('Clinic preview','క్లినిక్ ప్రివ్యూ'),'',r.id):'',r.kind===2?btn('portal','U-WIN','','U-WIN'):'')
+}
+function pilotForm(){
+ const prompts=[t('Current process · minutes','పాత విధానం · నిమిషాలు'),t('With app · minutes','యాప్‌తో · నిమిషాలు'),t('Repeated fields before','పాత పునరావృతాలు'),t('Repeated fields after','కొత్త పునరావృతాలు'),t('Missed actions before','పాత తప్పిన పనులు'),t('Missed actions after','కొత్త తప్పిన పనులు'),t('Families finding date unaided (0–5)','స్వయంగా తేదీ చూసిన కుటుంబాలు (0–5)'),t('Restore attempts','పునరుద్ధరణ ప్రయత్నాలు'),t('Successful restores','విజయాలు'),t('Support cost ₹','సహాయ ఖర్చు ₹')]
+ dialog(t('Fictional trial','నమూనా పరీక్ష'),input('caseRef',t('Test code · no names','పరీక్ష కోడ్ · పేర్లు వద్దు'),'','text','required maxlength=40')+prompts.map((s,i)=>input('p'+i,s,'','number','required min=0 max='+(i===6?5:999999)+' step='+(i<2||i===9?'0.01':'1'))).join('')+vCheck('unsafePilot',t('Data loss, wrong recipient or incorrect confirmation','డేటా నష్టం, తప్పు గ్రహీత లేదా తప్పుడు నిర్ధారణ')),t('Record trial','నమోదు'),async()=>{
+ const values=prompts.map((s,i)=>+val('p'+i))
+ if(!val('caseRef')||values[8]>values[7])return must()
+ const r={id:uidCare(),ref:val('caseRef'),date:today(),values,unsafe:$('unsafePilot').checked}
+ modal.close();await stash('trials',[r,...getRows('trials')])
+ })
+}
+function guidePage(){
+ const rows=getRows('trials')
+ const median=i=>{const a=rows.map(r=>r.values[i]).sort((a,b)=>a-b);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2}
+ const reduction=i=>median(i)?(100*(1-median(i+1)/median(i))).toFixed(1)+'%':'—'
+ const stop=rows.some(r=>r.unsafe||r.values[7]!==r.values[8])
+ const weeks=[t('Measure time and repeated fields. Agree the report with the ANM.','సమయం, పునరావృతాలు లెక్కించండి. ఏఎన్‌ఎంతో నివేదిక నిర్ణయించండి.'),t('Offline · reorder stops, call again and refer a mismatch.','ఆఫ్‌లైన్‌లో క్రమం మార్చి, మళ్లీ కాల్ చేసి, తేడా పంపండి.'),t('Test a shared phone, appointment and optional paper copy.','ఉమ్మడి ఫోన్, తేదీ, కాగితం కాపీ పరీక్షించండి.'),t('Repeat matched cases in alternating order. Review support costs.','క్రమం మారుస్తూ సమాన కేసులు పరీక్షించి ఖర్చు చూడండి.')]
+ $('view').innerHTML=fieldMenu()+'<section class="card">'+strip(t('Quick guide · v2.0','త్వరిత సహాయం · v2.0'))+notice(t('Tasks → select a household → record each person separately → review daily summary → back up. Use a case code and version for support. No patient screenshots.','ఇంటి పనులు → ఇల్లు ఎంచుకోండి → ప్రతి వ్యక్తిని విడిగా నమోదు చేయండి → సారాంశం చూడండి → బ్యాకప్ తీసుకోండి. సహాయం కోసం కేసు కోడ్, వెర్షన్ మాత్రమే ఇవ్వండి. స్క్రీన్‌షాట్లు వద్దు.'))+toolsLine(...Object.keys(portals).map(k=>btn('portal',k+' ↗','',k)))+'<p>'+t('Independent tool. Check official discrepancies with authorized staff. No automatic portal access.','స్వతంత్ర సాధనం. అధికారిక తేడాలను సిబ్బందితో తనిఖీ చేయండి. స్వయంచాలక పోర్టల్ అనుసంధానం లేదు.')+'</p></section><section class="card">'+strip(t('Four-week fictional pilot','నాలుగు వారాల నమూనా పరీక్ష'),btn('pilot',t('＋ Trial','＋ పరీక్ష'),'primary'))+notice(t('1 PHC · 5 ASHAs · 1 ANM · 5 volunteer families. Name a facilitator. Use test devices and fictional cases only.','1 పీహెచ్‌సీ · 5 ఆశాలు · 1 ఏఎన్‌ఎం · 5 కుటుంబాలు. సమన్వయకర్తను ఎంచుకోండి. నమూనా కేసులు మాత్రమే వాడండి.'))+'<ol>'+weeks.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+notice(t('Targets · time −20%, repeats −30%, 4/5 families, 100% restores. Stop on loss, disclosure or false confirmation.','లక్ష్యాలు · సమయం −20%, పునరావృతాలు −30%, 4/5 కుటుంబాలు, 100% పునరుద్ధరణ. నష్టం, డేటా లీక్ లేదా తప్పుడు నిర్ధారణ ఉంటే ఆపండి.'))+(stop?'<strong class="error">'+t('PAUSE · investigate failures','ఆపండి · వైఫల్యాలు పరిశీలించండి')+'</strong>':'')+(rows.length?strip(t('Median reductions · time / repeats','మధ్యగత తగ్గుదల · సమయం / పునరావృతాలు'),reduction(0)+' / '+reduction(2))+btn('pilotExcel',t('Results · Excel','ఫలితాలు · ఎక్సెల్')):'')+rows.map(r=>'<p>'+esc(r.ref)+' · '+display(r.date)+' · '+r.values[6]+'/5 · '+r.values[8]+'/'+r.values[7]+' · ₹'+r.values[9]+'</p>').join('')+'</section>'
+ lastExport=[['Test','Date','Before min','After min','Before repeats','After repeats','Before missed','After missed','Families','Attempts','Restores','Cost INR','Incident'],...rows.map(r=>[r.ref,r.date,...r.values,String(r.unsafe)])]
+}
+let voiceTarget=null
+function voiceResult(text){
+ const el=voiceTarget;voiceTarget=null
+ if(!el?.isConnected||!data)return
+ if(!text)return toast(t('Offline Telugu speech unavailable. Type or use your offline keyboard.','ఆఫ్‌లైన్ తెలుగు మాట అందుబాటులో లేదు. టైప్ చేయండి.'))
+ dialog(t('Confirm Telugu text','తెలుగు వాక్యం నిర్ధారించండి'),input('confirmVoice',t('Review before inserting','చేర్చే ముందు చూడండి'),text,'text','required'),t('Insert','చేర్చండి'),async()=>{
+ if(!el.isConnected)return
+ el.value=(el.value+' '+val('confirmVoice')).trim().slice(0,el.maxLength>0?el.maxLength:500)
+ modal.close();el.dispatchEvent(new Event('input',{bubbles:true}))
+ })
+}
+async function voice(el){
+ if(voiceTarget)return
+ voiceTarget=el
+ try{
+ if(typeof RegisterFiles!=='undefined'&&RegisterFiles.telugu)return RegisterFiles.telugu()
+ const Engine=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!Engine||!('processLocally' in Engine.prototype)||!Engine.available||await Engine.available({langs:['te-IN'],processLocally:true})!=='available')return voiceResult('')
+ const engine=new Engine()
+ engine.lang='te-IN';engine.processLocally=true
+ engine.onresult=e=>voiceResult(e.results[0][0].transcript)
+ engine.onerror=()=>voiceResult('')
+ engine.onend=()=>{if(voiceTarget===el)voiceResult('')}
+ engine.start()
+ }catch{voiceResult('')}
+}
+function voiceButtons(){
+ for(const id of ['address','medicine','care_note','diaryNote']){
+ const el=$(id)
+ if(!el)continue
+ const b=document.createElement('button');b.type='button';b.className='link';b.textContent=t('Dictate in Telugu · offline','తెలుగులో చెప్పండి · ఆఫ్‌లైన్')
+ b.onclick=()=>voice(el)
+ el.closest('label').after(b)
+ }
+}
+function supervisorHome(){
+ const open=getRows('cases').filter(r=>r.state!==2)
+ $('view').innerHTML='<section class="hero">'+art+'<div class="eyebrow">'+roleLabel(data.role)+'</div><h1>'+esc(data.workerName)+'</h1><p>'+esc(data.worker)+' · '+esc(data.area)+'</p>'+actions(btn('cases',labels2().cases+' · '+open.length,'bright'),btn('receive',t('Import case','కేసు దిగుమతి')))+'</section>'+fieldMenu()+notice(t('Only cases created or imported here are visible. This local role grants no official access.','ఈ ఖాతాలో సృష్టించిన, దిగుమతి చేసిన కేసులు మాత్రమే కనిపిస్తాయి. అధికారిక అనుమతి లభించదు.'))+strip(t('Follow-ups','తదుపరి తనిఖీలు'))+open.sort((a,b)=>a.next.localeCompare(b.next)).map(r=>'<article class="card">'+strip(esc(r.ref),display(r.next))+issueTypes()[r.issue]+toolsLine(btn('reviewCase',t('Review','సమీక్ష'),'',r.id))+'</article>').join('')
+}
+function dispatchField(a,id){
+ if(a==='portal'){openPortal(id);return true}
+ if(a==='previousBackup'){downloadRollback();return true}
+ if(personal()){
+ if(a==='appointmentAlerts'){vAlerts();return true}
+ if(a==='doseIssue'){doseIssue();return true}
+ const r=diaryRows().find(x=>x.id===id)
+ if(r&&['shareEntry','paper','requestFix'].includes(a)){previewEntry(r,a==='paper',a==='requestFix');return true}
+ if(r&&a==='flagEntry'){familyIssue(r);return true}
+ return false
+ }
+ if(reviewer()&&!['home','cases','settings','guide','language','lock','backup','receive','addCase','reviewCase','sendCase','caseExcel','pilot','pilotExcel'].includes(a))return true
+ if(Object.hasOwn(labels2(),a)){render(a);return true}
+ const x=/^(outcome|source|trace)/.test(a)?currentTask(id):null,r=['reviewCase','sendCase'].includes(a)?getRows('cases').find(y=>y.id===id):null
+ if(a==='routeFilter'){routeMode=id;routePage()}
+ else if(a==='assignVisit')assignVisit()
+ else if(a.startsWith('outcome')&&x)contact(x,+a.slice(-1))
+ else if(a==='trace'&&x)traceTask(x)
+ else if(a==='source'&&x)render(x.k==='repeat'?'new':x.k,x.k==='repeat'?{prior:x.r}:{form:true,old:x.r})
+ else if(a==='correctLog'){const l=getRows('contacts').find(y=>y.id===id);contact(currentTask(l.task),l.result,l)}
+ else if(a==='addCase')newCase()
+ else if(a==='logCase')newCase(getRows('contacts').find(y=>y.id===id))
+ else if(a==='reviewCase'&&r)reviewCase(r)
+ else if(a==='sendCase'&&r)sendCase(r)
+ else if(a==='receive')receiveCase()
+ else if(a==='pilot')pilotForm()
+ else if(a==='addClaim')claimForm()
+ else if(a==='editClaim')claimForm(getRows('claims').find(y=>y.id===id))
+ else if(['caseExcel','shiftExcel','payExcel','pilotExcel'].includes(a))fieldExcel()
+ else return false
+ return true
+}
+function doseIssue(){
+ const c=vChildBy(careState.child),code=careState.code
+ if(!c||!code)return
+ const shot=vShots().find(x=>x.child===c.id&&x.code===code)
+ dialog(t('Question for the vaccinator','టీకా సిబ్బందికి ప్రశ్న'),notice(t('Saves a separate diary question. Your dose record and reminders stay unchanged. Check U-WIN with authorized staff.','ఇది వేరుగా డైరీలో సేవ్ అవుతుంది. టీకా, గుర్తింపులు మారవు. సిబ్బందితో యు-విన్‌లో తనిఖీ చేయండి.'))+input('issueNote',t('What should staff check?','ఏం తనిఖీ చేయాలి?'),'','text','required maxlength=200'),t('Flag in diary','డైరీలో సేవ్'),async()=>{
+ if(!val('issueNote'))return must()
+ const row={id:uidCare(),kind:2,member:c.name,title:vName(code),date:today(),time:'',question:val('issueNote'),note:shot?.given?t('Local date · ','స్థానిక తేదీ · ')+shot.given:''}
+ modal.close();await saveDiary([row,...diaryRows()],'journal')
+ })
+}
+async function downloadRollback(){
+ const id=storeName
+ const raw=await fromVault('rollback:'+id)
+ if(id===storeName&&data&&raw)await file('ASHA-backup-'+today()+'.json',new Blob([raw],{type:'application/json'}))
+}
+function rollbackLink(){
+ if(typeof fromVault!=='function'||demo||!data)return
+ const view=$('view')
+ fromVault('rollback:'+storeName).then(raw=>{if(raw&&view.isConnected)view.insertAdjacentHTML('beforeend',toolsLine(btn('previousBackup',t('Download pre-upgrade backup','పాత బ్యాకప్ పొందండి'))))}).catch(()=>{})
+}
+function paperOnly(){
+ dialog(t('Paper reminder','కాగితం గుర్తింపు'),notice(t('No account needed. Use a clinic-confirmed date. No diary entry will be saved.','ఖాతా అవసరం లేదు. క్లినిక్ నిర్ధారించిన తేదీ వాడండి. డైరీలో సేవ్ కాదు.'))+pair(input('paperDate',t('Date','తేదీ'),today(),'date','required'),input('paperTime',t('Time','సమయం'),'','time'))+input('paperPlace',t('Clinic','క్లినిక్'),'','text','required maxlength=100')+input('paperBring',t('Bring','తీసుకురండి'),'','text','maxlength=100')+input('paperPhone',t('Contact','సంప్రదించండి'),'','tel','maxlength=40'),t('Preview','ముందుగా చూడండి'),async()=>{
+ if(!val('paperPlace'))return must()
+ const r={temporary:true,kind:4,date:val('paperDate'),time:val('paperTime'),place:val('paperPlace'),bring:val('paperBring'),phone:val('paperPhone'),confirmed:true}
+ modal.close();previewEntry(r,true)
+ })
+}
+
 function records(dueOnly=false){
  $('view').innerHTML='<section class="card"><div class="between"><h2>'+t('Visit register','సందర్శన రిజిస్టర్')+'</h2>'+btn('new',t('＋ Visit','＋ సందర్శన'),'primary')+'</div>'+input('search',t('Search person, father, husband or address','పేరు, తండ్రి, భర్త లేదా చిరునామాతో వెతకండి'),'','search','autocomplete="off"')+'<label class="check"><input type="checkbox" id="dueOnly" '+(dueOnly?'checked':'')+'>'+t('Latest scheduled visits only','తదుపరి సందర్శనలు మాత్రమే')+'</label><div id="list"></div></section>'
  function draw(){const q=$('search').value.toLowerCase().trim();$('list').innerHTML=($('dueOnly').checked?follow():sorted()).filter(r=>[r.name,r.relative,r.address].join(' ').toLowerCase().includes(q)).map(r=>entry(r)).join('')||'<p>'+t('No matching visits.','రికార్డులు లేవు.')+'</p>'}
@@ -1699,7 +2099,7 @@ function restore(){
  const username=$('restoreUser').value.trim()
  if(!username)throw Error()
  storeName=await accountId(username)
- if(readAccount(storeName))return $('modalErr').textContent=t('Choose an unused username.','మరొక పేరు ఎంచుకోండి.')
+ if(await readAccount(storeName))return $('modalErr').textContent=t('Choose an unused username.','మరొక పేరు ఎంచుకోండి.')
  const pw=$('pass').value,a=await decrypt(await $('source').files[0].text(),pw)
  last=null;salt=encode(bytes(16));key=await derive(pw,salt)
  await persist({...a.d,username});modal.close();render('home')
@@ -1711,13 +2111,17 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b||busy)return
  const a=b.dataset.a,r=data?.rows.find(x=>x.id===b.dataset.id)
  if(a==='close'){modal.close();return}
+ if(!data&&a==='paperOnly')return paperOnly()
  if(!data&&a==='diaryDemo')return diaryDemo()
  if(!data&&!['login','signup','restore','language','demo'].includes(a))return
  if(personal()&&a==='delete')return
+ if(reviewer()&&a==='delete')return
  if(a==='delete'){dialog(t('Delete this visit?','ఈ సందర్శన తొలగించాలా?'),'<p>'+esc(r.name)+' · '+display(r.date)+'</p>',t('Delete','తొలగించు'),async()=>{modal.close();await update({...data,rows:data.rows.filter(x=>x!==r)},'records',t('Visit deleted','తొలగించారు'))});return}
  if(a==='language'&&translateEntry())return
+ if(personal()&&dirty&&a==='doseIssue')return err(t('Save or cancel edits before flagging a mismatch.','ముందుగా సేవ్ చేయండి లేదా రద్దు చేయండి.'))
  if(personal()&&a==='vVerify'&&dirty)return err(t('Save the dose before verification.','ధ్రువీకరణ ముందు డోసు సేవ్ చేయండి.'))
  if(dirty&&!confirm(t('Discard unsaved changes?','సేవ్ చేయని మార్పులను తీసివేయాలా?')))return
+ if(data&&dispatchField(a,b.dataset.id))return
  if(personal()&&!['lock','backup'].includes(a))return diaryClick(a,b.dataset.id)
  if(personal()&&a==='backup'&&(tab!=='account'||demo))return
  if(data&&!personal()&&a==='signDose')return vSign(getRows('vaccination').find(x=>x.id===b.dataset.id))

@@ -12,6 +12,9 @@ function storedRegister(id){
  if(snapshot==='ERROR')throw Error('Read failure')
  return snapshot||(id===legacyStore?localStorage.getItem(id):null)
 }
+function readAccount(id){return storedRegister(id)}
+let sealCache=[]
+function clearSeals(){sealCache=[]}
 async function openLocal(text,pw){
  const a=JSON.parse(text)
  if(a.version===1)return decrypt(text,pw)
@@ -19,10 +22,15 @@ async function openLocal(text,pw){
  const k=await derive(pw,a.salt)
  const profile=await openRecord(k,a.revision+'/profile',a.profile)
  if(profile.total!==a.visits.length)throw Error()
- const records=await Promise.all(a.visits.map((s,i)=>openRecord(k,a.revision+'/'+i,s)))
+ const tags=profile.tags||a.visits.map((_,i)=>a.revision+'/'+i)
+ if(tags.length!==a.visits.length)throw Error()
+ const saved=await Promise.all(a.visits.map((s,i)=>openRecord(k,tags[i],s)))
+ sealCache=saved.map((r,i)=>({raw:JSON.stringify(r),tag:tags[i],cipher:a.visits[i]}))
+ const records=profile.order?profile.order.map(i=>saved[i]):saved
+ delete profile.tags;delete profile.order
  const rows=[],modules={}
  for(const r of records){
- if(['diary','children','shots'].includes(r.moduleName)||Object.hasOwn(spec,r.moduleName))(modules[r.moduleName]??=[]).push(r.record)
+ if(['diary','children','shots','contacts','assigned','claims','trials','cases'].includes(r.moduleName)||Object.hasOwn(spec,r.moduleName))(modules[r.moduleName]??=[]).push(r.record)
  else rows.push(r)
  }
  profile.modules=modules
@@ -32,11 +40,24 @@ async function openLocal(text,pw){
 async function saveLocal(next,k,s){
  const revision=encode(bytes(16)),{rows:visits,modules={},...profile}=next
  const rows=[...visits,...Object.entries(modules).flatMap(([moduleName,list])=>list.map(record=>({moduleName,record})))]
- const snapshot={version:2,revision,salt:s,profile:await sealRecord(k,revision+'/profile',{...profile,total:rows.length}),
- visits:await Promise.all(rows.map((r,i)=>sealRecord(k,revision+'/'+i,r)))}
+ const cache=last&&JSON.parse(last).version===2?sealCache:[]
+ const slots=new Array(rows.length),order=[],index=new Map(cache.map((c,i)=>[c.raw,i]))
+ const raw=rows.map(r=>JSON.stringify(r))
+ for(const [j,value] of raw.entries()){
+ const i=index.get(value)
+ if(i!==undefined&&i<rows.length&&!slots[i]){order[j]=i;slots[i]=cache[i]}
+ }
+ let free=0
+ for(const [j,r] of rows.entries()){
+ if(order[j]!==undefined)continue
+ while(slots[free])free++
+ const i=free++,tag=revision+'/'+i
+ order[j]=i;slots[i]={raw:raw[j],tag,cipher:await sealRecord(k,tag,r)}
+ }
+ const snapshot={version:2,revision,salt:s,profile:await sealRecord(k,revision+'/profile',{...profile,total:rows.length,tags:slots.map(c=>c.tag),order}),visits:slots.map(c=>c.cipher)}
  const value=JSON.stringify(snapshot)
  if(!RegisterDB.commit(storeName,last?JSON.parse(last).revision||'':'',value))throw Error('changed')
- last=value
+ sealCache=slots;last=value
  if(storeName===legacyStore)try{localStorage.removeItem(storeName)}catch{}
 }
 async function persist(next){

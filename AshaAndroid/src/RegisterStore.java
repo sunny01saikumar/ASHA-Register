@@ -70,10 +70,10 @@ public final class RegisterStore extends SQLiteOpenHelper {
                       new Object[]{snapshot.getString("revision"),snapshot.getString("salt"),snapshot.getString("profile")});
                 db.execSQL("UPDATE workers SET revision=?,salt=?,encrypted_profile=? WHERE worker_id=1",
                       new Object[]{snapshot.getString("revision"),snapshot.getString("salt"),snapshot.getString("profile")});
-                db.delete("patient_visits","worker_id=1",null);
-                try(SQLiteStatement insert=db.compileStatement("INSERT INTO patient_visits(worker_id,position,encrypted_visit) VALUES(1,?,?)")){
+                db.delete("patient_visits","worker_id=1 AND position>=?",new String[]{String.valueOf(visits.length())});
+                try(SQLiteStatement insert=db.compileStatement("INSERT OR REPLACE INTO patient_visits(worker_id,position,encrypted_visit) SELECT 1,?,? WHERE NOT EXISTS (SELECT 1 FROM patient_visits WHERE worker_id=1 AND position=? AND encrypted_visit=?)")){
                     for(int i=0;i<visits.length();i++){
-                        insert.bindLong(1,i);insert.bindString(2,visits.getString(i));insert.executeInsert();
+                        insert.bindLong(1,i);insert.bindString(2,visits.getString(i));insert.bindLong(3,i);insert.bindString(4,visits.getString(i));insert.execute();
                     }
                 }
                 db.setTransactionSuccessful();

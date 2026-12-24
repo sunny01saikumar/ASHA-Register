@@ -39,34 +39,30 @@ async function decrypt(blob,pw){
  validateProfile(d)
  return {d,k,s:a.salt}
 }
-async function persist(next){
- if(!demo){
- const iv=bytes(12),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,utf.encode(JSON.stringify(next)))
- const str=JSON.stringify({version:1,salt,iv:encode(iv),cipher:encode(new Uint8Array(cipher))})
- if(localStorage.getItem(storeName)!==last)throw Error('changed')
- localStorage.setItem(storeName,str);last=str
- }
- data=next;dirty=false
-}
+/*VAULT*/
 function timeout(){
  clearTimeout(lockTimer)
  if(data&&!demo)lockTimer=setTimeout(()=>busy?timeout():lock(),300000)
 }
 for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,timeout,{passive:true})
-function lock(){resetCare();
+function lock(){resetCare();voiceTarget=null;routeMode='all';shiftDate='';if(typeof clearSeals==='function')clearSeals();
  editState={};data=key=null;salt='';demo=false;dirty=false;last=null;month='';modal.close();modal.replaceChildren();$('toast').textContent='';render('gate')
 }
 window.addEventListener('pagehide',()=>{if(data)lock()})
 function render(dest,content){
  if(!data)dest='gate'
+ else if(reviewer()&&!['home','settings','cases','guide'].includes(dest))dest='home'
  else if(personal()&&!Object.hasOwn(diaryNav(),dest)&&dest!=='diaryEdit'){dest='home';content=undefined}
  if(!Object.hasOwn(careNames,dest))careState={};if(dest!=='new')editState={};tab=dest;dirty=false;timeout()
  document.documentElement.lang=te?'te':'en'
  $('controls').innerHTML=btn('language',te?'English':'తెలుగు','pill')+(data?btn('lock',demo?t('Exit demo','ముగించు'):t('Lock','లాక్')):'')
  document.querySelector('nav').innerHTML=personal()?Object.entries(diaryNav()).map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):data?[['home',t('Home','హోమ్')],['new',t('New visit','సందర్శన')],['records',t('Records','రికార్డులు')],['report',t('Excel','ఎక్సెల్')],['calendar',cname('calendar')],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):''
+ if(reviewer())document.querySelector('nav').innerHTML=[['home',t('Home','హోమ్')],['cases',labels2().cases],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join('')
  document.querySelector('footer').textContent=t('Offline prototype · No automatic submission or cloud sync','ఆఫ్‌లైన్ నమూనా · ఆటోమేటిక్ పంపకం లేదు')
  main.innerHTML=(demo?'<div class="note">'+t('Practice only. Fictional entries disappear when you exit.','సాధన కోసం మాత్రమే. బయటకు వస్తే వివరాలు తొలగిపోతాయి.')+'</div>':'')+'<div id="view"></div><div id="error" class="error" role="alert"></div>'
- lastExport=null;if(personal()){diaryPage(dest,content);scrollTo(0,0);return}if(['todayList','monthList','dueList'].includes(dest))showList(dest);else if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);enhancePage();scrollTo(0,0)
+ lastExport=null;if(personal()){diaryPage(dest,content);voiceButtons();if(dest==='account'){$('view').insertAdjacentHTML('beforeend',toolsLine(btn('portal','U-WIN','','U-WIN')));rollbackLink()}scrollTo(0,0);return}if(reviewer()&&dest==='home'){supervisorHome();scrollTo(0,0);return}
+ if(Object.hasOwn(labels2(),dest)){({route:routePage,shift:shiftPage,cases:casePage,pay:payPage,guide:guidePage})[dest]();scrollTo(0,0);return}
+ if(['todayList','monthList','dueList'].includes(dest))showList(dest);else if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);enhancePage();voiceButtons();if(dest==='settings')rollbackLink();scrollTo(0,0)
 }
 const legacyStore='asha-person-v1'
 let storeName=legacyStore,signup=false
@@ -75,14 +71,14 @@ async function accountId(name){
  const digest=await crypto.subtle.digest('SHA-256',utf.encode(normalizeName(name)))
  return 'user-'+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
 }
-function readAccount(id){return localStorage.getItem(id)}
+
 async function readProfile(text,pw){return decrypt(text,pw)}
 function gate(create=false){
  signup=!!create
  storeName=legacyStore
  last=null
  let previous=false
- try{blocked=!crypto.subtle;previous=!!readAccount(legacyStore)}catch{blocked=true}
+ try{blocked=!crypto.subtle;previous=!!localStorage.getItem(legacyStore)}catch{blocked=true}
  const u=input('username',t('Username','వినియోగదారు పేరు'),'','text','required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"')
  const pw=input('pw',t('Password','పాస్‌వర్డ్'),'','password','required minlength="12" maxlength="200" autocomplete="'+(signup?'new-password':'current-password')+'"')
  const title=signup?t('Create new user','కొత్త వినియోగదారుని సృష్టించండి'):t('Log in','లాగిన్')
@@ -92,8 +88,8 @@ function gate(create=false){
  const form='<form id="login" autocomplete="off">'+profile+u+pw+controls+'<label class="check"><input type="checkbox" id="showPW">'+t('Show password','పాస్‌వర్డ్ చూపించు')+'</label><p class="hint">'+help+'</p><div id="loginError" role="alert" class="error"></div><button id="submitLogin" type="submit" class="primary wide">'+(signup?t('Create account','ఖాతా సృష్టించండి'):title)+'</button></form>'+btn(signup?'login':'signup',signup?t('Back to login','లాగిన్‌కు తిరిగి వెళ్లండి'):t('Create new user','కొత్త వినియోగదారుని సృష్టించండి'),'wide secondary')
  $('view').innerHTML='<div class="welcome"><div class="intro">'+art+'<div class="eyebrow">'+t('ASHA REGISTER','ఆశా రిజిస్టర్')+'</div><h1>'+t('ASHA visits & family diaries','ఆశా సందర్శనలు, కుటుంబ డైరీలు')+'</h1><p>'+t('Use your worker register or keep a private health diary for your family.','కార్యకర్త రిజిస్టర్ లేదా మీ కుటుంబ ఆరోగ్య డైరీ వాడండి.')+'</p></div><section class="card access"><h2>'+title+'</h2>'+(blocked?'<p>'+t('Storage unavailable. Check this device’s settings.','డేటా నిల్వ అందుబాటులో లేదు.')+'</p>':form)+(!signup?'<div class="between extras">'+btn('restore',t('Restore backup','బ్యాకప్ తెరవండి'),'link')+btn('demo',t('Worker demo','కార్యకర్త డెమో'),'link')+'</div>':'')+'</section></div><p class="safe">'+t('For testing, use fictional data. Each account stays on this device.','పరీక్ష కోసం కల్పిత వివరాలు వాడండి. ప్రతి ఖాతా ఈ పరికరంలోనే ఉంటుంది.')+'</p>'
  if(blocked)return
- if(signup){$('role_family').onchange=$('role_worker').onchange=refreshRole;refreshRole()}
- else $('login').parentElement.insertAdjacentHTML('beforeend',btn('diaryDemo',t('Try family diary','కుటుంబ డైరీ చూడండి'),'wide familyTry'))
+ if(signup){$('role_anm').onchange=$('role_supervisor').onchange=$('role_family').onchange=$('role_worker').onchange=refreshRole;refreshRole()}
+ else $('login').parentElement.insertAdjacentHTML('beforeend',btn('diaryDemo',t('Try family diary','కుటుంబ డైరీ చూడండి'),'wide familyTry')+btn('paperOnly',t('Paper reminder without login','లాగిన్ లేకుండా కాగితం గుర్తింపు'),'link wide'))
  $('showPW').onchange=e=>{for(const id of ['pw','repeat'])if($(id))$(id).type=e.target.checked?'text':'password'}
  const fail=message=>{$('loginError').textContent=message}
  $('login').onsubmit=async e=>{
@@ -107,16 +103,16 @@ function gate(create=false){
  busy=true;const b=$('submitLogin');b.disabled=true
  try{
  storeName=await accountId(name)
- last=readAccount(storeName)||null
+ last=await readAccount(storeName)||null
  if(signup){
  if(last)return fail(t('Username already in use on this device. Choose another.','ఈ పేరు ఇప్పటికే ఉంది. మరొక పేరు ఎంచుకోండి.'))
  salt=encode(bytes(16));key=await derive(pw,salt)
  if(family)await persist({role:'family',username:name,displayName:$('displayName').value.trim(),fields:[],rows:[],modules:{diary:[]}})
- else await persist({role:'worker',username:name,workerName:$('workerName').value.trim(),worker:$('worker').value.trim(),area:$('area').value.trim(),fields:[],rows:[]})
+ else await persist({role:$('role_anm').checked?'anm':$('role_supervisor').checked?'supervisor':'worker',username:name,workerName:$('workerName').value.trim(),worker:$('worker').value.trim(),area:$('area').value.trim(),fields:[],rows:[]})
  }else{
  let authenticated=null
  for(const id of [storeName,legacyStore]){
- const stored=readAccount(id)
+ const stored=await readAccount(id)
  if(!stored)continue
  let a
  try{a=await readProfile(stored,pw)}catch{continue}
@@ -125,6 +121,7 @@ function gate(create=false){
  }
  if(!authenticated)return fail(t('Check your username and password, or create a new user on this device.','వినియోగదారు పేరు, పాస్‌వర్డ్ సరిచూడండి లేదా కొత్త ఖాతా సృష్టించండి.'))
  const a=authenticated;validateProfile(a.d)
+ if(typeof migrateAccount==='function')await migrateAccount(storeName,last)
  key=a.k;salt=a.s
  if(!a.d.username){a.d.username=a.d.worker;await persist(a.d)}else data=a.d
  }
@@ -136,14 +133,11 @@ function gate(create=false){
 
 function sample(){
  demo=true;data={worker:'ASHA-01',area:'Sample village',fields:[],rows:[0,1,2,3,4].map(i=>({id:String(i),person:String(i),name:['Sample A','Sample B','Sample C','Sample D','Sample E'][i],relative:'Example '+(i+1),age:25+i,address:'House '+(i+1)+', Sample village',disease:'Sample entry',medicine:'Example only',date:offset(-i),next:i===2?today():i===4?offset(3):''}))}
- sampleCare();render('home')
+ sampleCare();data.rows[2].family=data.rows[4].family='HH-014';data.rows[2].address=data.rows[4].address='House 14';render('home')
 }
 const rowKey=r=>r.person
 const sorted=()=>[...data.rows].sort((a,b)=>b.date.localeCompare(a.date))
-function follow(){
- const seen=new Set()
- return sorted().filter(r=>{if(seen.has(r.person))return false;seen.add(r.person);return !!r.next}).sort((a,b)=>a.next.localeCompare(b.next))
-}
+function follow(){return events().filter(x=>x.kind==='next').map(x=>({...x.r,next:x.date}))}
 function entry(r,upcoming=false){
  return '<div class="between entry"><div><b>'+esc(r.name)+' · '+esc(r.age)+'</b><small>'+esc(r.relative)+' · '+display(r.date)+'</small><small>'+esc(r.address)+'</small>'+(r.next?'<span class="tag '+(r.next<=today()?'late':'')+'">'+t('Next','తదుపరి')+' '+display(r.next)+'</span>':'')+'</div><div class="actions">'+(upcoming?'':btn('edit',t('Edit','మార్చు'),'',r.id))+btn('repeat',t('Revisit','మళ్లీ'),'pill',r.id)+btn('same',t('Same home','అదే ఇల్లు'),'',r.id)+'</div></div>'
 }
@@ -230,7 +224,7 @@ function restore(){
  const username=$('restoreUser').value.trim()
  if(!username)throw Error()
  storeName=await accountId(username)
- if(readAccount(storeName))return $('modalErr').textContent=t('Choose an unused username.','మరొక పేరు ఎంచుకోండి.')
+ if(await readAccount(storeName))return $('modalErr').textContent=t('Choose an unused username.','మరొక పేరు ఎంచుకోండి.')
  const pw=$('pass').value,a=await decrypt(await $('source').files[0].text(),pw)
  last=null;salt=encode(bytes(16));key=await derive(pw,salt)
  await persist({...a.d,username});modal.close();render('home')
@@ -242,13 +236,17 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b||busy)return
  const a=b.dataset.a,r=data?.rows.find(x=>x.id===b.dataset.id)
  if(a==='close'){modal.close();return}
+ if(!data&&a==='paperOnly')return paperOnly()
  if(!data&&a==='diaryDemo')return diaryDemo()
  if(!data&&!['login','signup','restore','language','demo'].includes(a))return
  if(personal()&&a==='delete')return
+ if(reviewer()&&a==='delete')return
  if(a==='delete'){dialog(t('Delete this visit?','ఈ సందర్శన తొలగించాలా?'),'<p>'+esc(r.name)+' · '+display(r.date)+'</p>',t('Delete','తొలగించు'),async()=>{modal.close();await update({...data,rows:data.rows.filter(x=>x!==r)},'records',t('Visit deleted','తొలగించారు'))});return}
  if(a==='language'&&translateEntry())return
+ if(personal()&&dirty&&a==='doseIssue')return err(t('Save or cancel edits before flagging a mismatch.','ముందుగా సేవ్ చేయండి లేదా రద్దు చేయండి.'))
  if(personal()&&a==='vVerify'&&dirty)return err(t('Save the dose before verification.','ధ్రువీకరణ ముందు డోసు సేవ్ చేయండి.'))
  if(dirty&&!confirm(t('Discard unsaved changes?','సేవ్ చేయని మార్పులను తీసివేయాలా?')))return
+ if(data&&dispatchField(a,b.dataset.id))return
  if(personal()&&!['lock','backup'].includes(a))return diaryClick(a,b.dataset.id)
  if(personal()&&a==='backup'&&(tab!=='account'||demo))return
  if(data&&!personal()&&a==='signDose')return vSign(getRows('vaccination').find(x=>x.id===b.dataset.id))

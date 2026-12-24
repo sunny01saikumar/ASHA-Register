@@ -6,7 +6,7 @@ An offline, English and Telugu household visit register. A worker records each v
 
 ## Downloads
 
-- [Android 1.4 APK with local SQLite storage](downloads/ASHA-Register-1.4.apk) · Android 8 or later with a current Android System WebView
+- [Android 1.5 APK with local SQLite storage](downloads/ASHA-Register-1.5.apk) · Android 8 or later with a current Android System WebView
 - [Standalone browser edition](AshaRegister/ASHA%20Register.html) · use **Download raw file** and open the downloaded HTML in Chrome or Edge
 - [Blank Excel template](downloads/ASHA%20Register%20Template.xlsx)
 
@@ -14,7 +14,7 @@ An offline, English and Telugu household visit register. A worker records each v
 
 ## Fieldwork dashboards
 
-Open Home after login. Patients and Families are based on household visits. Use Revisit to retain identity and use a family code to distinguish households at a shared address. Patient history can prefill pregnancy and vaccination entries. Separate register entries alone do not create household visits.
+Open Home after login. Tap Today, This month or Due now to open the corresponding list. Search for tools in English or Telugu. Switching languages during entry preserves unsaved fields on the same screen. The progress bar tracks required fields. Animations respect the device’s reduced motion preference. Patients and Families are based on household visits. Use Revisit to retain identity and use a family code to distinguish households at a shared address. Patient history can prefill pregnancy and vaccination entries. Separate register entries alone do not create household visits.
 
 The pregnancy register requires registration date, name, age, village, address and follow-up status. Record clinical information only as documented by authorized staff. The field selection draws on [NHM Annexure 2B](https://nhm.gov.in/New_Updates_2018/NHM_Components/Immunization/Guildelines_for_immunization/Mission_Indradhanush_Guidelines.pdf#page=76). This is a prototype for local review. It does not determine risk or calculate due dates. Update the next appointment after each check-up.
 
@@ -67,3 +67,4 @@ The root render.yaml defines a static site. Run node deploy/build.cjs from the r
 Select the main branch, build with node deploy/build.cjs and publish dist. For a Blueprint deployment, choose the root render.yaml. The Blueprint uses manual deployments after the initial build.
 
 A hosted URL starts with its own browser storage. It cannot read Android or local HTML records automatically. Test with fictional data. Loading the site requires a connection. The standalone download remains available for offline use.
+

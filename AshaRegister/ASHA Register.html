@@ -11,6 +11,49 @@
 @media(max-width:680px){.compactRows{display:block}.fullRows[open]{margin-top:10px}}
 @media(min-width:681px){.fullRows[open]>summary{display:none}}
 
+
+.hero{background:radial-gradient(ellipse at 96% 0%,#158476 0%,transparent 58%),linear-gradient(120deg,#084c49,#08685f);box-shadow:0 8px 20px #094d4514}
+.hub button[hidden]{display:none}
+.hub button{position:relative;border:1px solid #d6e6e1;background:#fff;box-shadow:0 3px 8px #163e3a08}
+.hub button:after{content:"›";margin-left:auto;color:#648580;font-size:22px}
+.hub button:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #d68516;outline-offset:2px}
+.finder input{border-radius:16px;margin:0;padding:13px 15px 13px 44px;background:white}
+.finder{position:relative}
+.finder:before,.finder:after{content:"";position:absolute;pointer-events:none}
+.finder:before{left:16px;top:14px;width:12px;height:12px;border:2px solid #40716a;border-radius:50%}
+.finder:after{left:28px;top:29px;width:8px;height:2px;background:#40716a;transform:rotate(45deg)}
+#noTool:not(:empty){padding:12px}
+.quick{position:relative;text-align:left;color:#104d47;min-width:0;background:#fff}
+.quick>span{position:absolute;right:14px;bottom:15px;color:#418780}
+.quick.attention{background:#fff4df;border-color:#f6d596;color:#89420d}
+.quick.attention small,.quick.attention span{color:inherit}
+.quick:hover,.hub button:hover{box-shadow:0 7px 16px #113f3912;border-color:#4c998e}
+#meter{margin:12px 0 18px;background:#f1f6f6;padding:12px 15px;border-radius:13px;color:#36595a;font-size:14px;font-weight:600}
+#meter>div:last-child{height:6px;border-radius:4px;background:#d8e6e4;overflow:hidden;margin-top:8px}
+#fillBar{display:block;height:100%;background:#277aab;border-radius:4px}
+#meter.complete #fillBar{background:#00816a}
+#meter.complete strong:before{content:"✓ ";color:#06755d}
+#toast:not(:empty){box-shadow:0 6px 20px #062c2940;pointer-events:none}
+@media(max-width:560px){.hub button:after{position:absolute;right:13px;top:14px}.quick>span{right:9px;bottom:12px}.hub button{min-height:124px}.finder input{font-size:16px}.quick small{font-size:12px}}
+@keyframes easeInPage{from{opacity:.45;transform:translateY(7px)}}
+@keyframes easeInTile{from{opacity:.4;transform:translateY(8px) scale(.98)}}
+@keyframes chartGrow{from{transform:scaleX(0)}}
+@keyframes toastRise{from{opacity:0;transform:translate(-50%,12px)}}
+@keyframes settle{from{transform:rotate(-5deg) translateY(6px)}}
+@media(prefers-reduced-motion:no-preference){
+ #view,dialog[open],.family[open]>.entry{animation:easeInPage .2s ease-out}
+ .hub button{animation:easeInTile .26s ease-out backwards}
+ .hub button:nth-child(n+4){animation-delay:50ms}
+ .hub button:nth-child(n+7){animation-delay:95ms}
+ .hero svg{animation:settle .55s ease-out;transform-origin:50% 90%}
+ .track span{transform-origin:left;animation:chartGrow .42s ease-out}
+ #toast:not(:empty){animation:toastRise .2s ease-out}
+ button,.sq{transition:transform .14s ease,box-shadow .18s,background-color .16s}
+ button:active,.hub button:active{transform:scale(.97)}
+ .hub button:hover .sq{transform:rotate(-5deg)}
+ #fillBar{transition:width .26s ease,background-color .2s}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.hub button:hover{transform:none}}
 </style></head><body><header><div class="wrap"><div class="brand"><span class="logo">+</span> ASHA Register</div><div class="row" id="controls"></div></div><nav></nav></header><main></main><footer></footer><dialog id="modal"></dialog><div id="toast" role="status"></div>
 <script>/*!
 
@@ -736,7 +779,7 @@ function render(dest,content){
  document.querySelector('nav').innerHTML=data?[['home',t('Home','హోమ్')],['new',t('New visit','సందర్శన')],['records',t('Records','రికార్డులు')],['report',t('Excel','ఎక్సెల్')],['calendar',cname('calendar')],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):''
  document.querySelector('footer').textContent=t('Offline prototype · No automatic submission or cloud sync','ఆఫ్‌లైన్ నమూనా · ఆటోమేటిక్ పంపకం లేదు')
  main.innerHTML=(demo?'<div class="note">'+t('Practice only. Fictional entries disappear when you exit.','సాధన కోసం మాత్రమే. బయటకు వస్తే వివరాలు తొలగిపోతాయి.')+'</div>':'')+'<div id="view"></div><div id="error" class="error" role="alert"></div>'
- lastExport=null;if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);scrollTo(0,0)
+ lastExport=null;if(['todayList','monthList','dueList'].includes(dest))showList(dest);else if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);enhancePage();scrollTo(0,0)
 }
 const legacyStore='asha-person-v1'
 let storeName=legacyStore,signup=false
@@ -1084,6 +1127,73 @@ function sampleCare(){
 }
 
 
+// Keep partially completed entries in memory across language changes.
+function translateEntry(){
+ const form=$('entry')||$('careForm')||$('login')||$('settings')
+ if(!form||form.tagName!=='FORM')return false
+ const before=dirty,y=scrollY
+ const values=Array.from(form.elements).filter(el=>el.id&&el.type!=='file').map(el=>[el.id,el.value,el.checked])
+ te=!te
+ render(tab,tab==='gate'?signup:tab==='new'?editState:careState)
+ for(const [id,v,checked] of values){
+  const el=$(id)
+  if(!el)continue
+  if(el.type==='checkbox')el.checked=checked
+  else if(el.tagName!=='BUTTON')el.value=v
+ }
+ if($('showPW'))$('showPW').onchange()
+ dirty=before
+ refreshMeter()
+ scrollTo(0,y)
+ return true
+}
+function refreshMeter(){
+ const meter=$('meter')
+ if(!meter)return
+ const fields=Array.from(meter.closest('form').querySelectorAll('[required]'))
+ const done=fields.filter(el=>el.value.trim()&&el.validity.valid).length
+ $('filled').textContent=done+' / '+fields.length
+ $('fillBar').style.width=(100*done/fields.length)+'%'
+ meter.classList.toggle('complete',done===fields.length)
+}
+function enhancePage(){
+ const form=$('careForm')||$('entry')
+ if(form&&form.querySelector('[required]')){
+ form.insertAdjacentHTML('afterbegin','<div id="meter"><div class="between"><span>'+t('Required fields','తప్పనిసరి వివరాలు')+'</span><strong id="filled"></strong></div><div><i id="fillBar"></i></div></div>')
+ form.addEventListener('input',refreshMeter)
+ form.addEventListener('change',refreshMeter)
+ refreshMeter()
+ }
+ if(tab==='home'){
+ const tiles=document.querySelectorAll('#view>.stats .stat')
+ tiles.forEach((tile,i)=>{
+ const button=document.createElement('button')
+ button.type='button';button.className='stat quick';button.dataset.a=['todayList','monthList','dueList'][i]
+ button.innerHTML=tile.innerHTML+'<span aria-hidden="true">↗</span>'
+ if(i===2&&events().some(e=>e.date<=today()))button.classList.add('attention')
+ tile.replaceWith(button)
+ })
+ const grid=document.querySelector('.hub')
+ grid.insertAdjacentHTML('beforebegin','<div class="finder"><input id="findTool" type="search" autocomplete="off" aria-label="'+t('Find a tool','సేవ వెతకండి')+'" placeholder="'+t('Search tools in English or Telugu','తెలుగు లేదా ఇంగ్లీషులో వెతకండి')+'"><div id="noTool" role="status"></div></div>')
+ $('findTool').oninput=e=>{
+ let count=0
+ for(const b of grid.children){
+ const match=norm(careNames[b.dataset.a].join(' ')).includes(norm(e.target.value))
+ b.hidden=!match
+ if(match)count++
+ }
+ $('noTool').textContent=count?'':t('No match. Try “pregnancy” or “medicine”.','సేవ దొరకలేదు. గర్భిణీ లేదా మందులు అని వెతకండి.')
+ }
+ }
+ document.querySelector('nav .active')?.setAttribute('aria-current','page')
+}
+function showList(a){
+ const due=a==='dueList',prefix=a==='todayList'?today():today().slice(0,7)
+ const rows=due?events().filter(e=>e.date<=today()):sorted().filter(r=>r.date.startsWith(prefix))
+ const title=due?t('Due today and overdue','నేటి, గడువు దాటిన సందర్శనలు'):prefix===today()?t('Visits today','నేటి సందర్శనలు'):t('Visits this month','ఈ నెల సందర్శనలు')
+ $('view').innerHTML='<section class="card">'+strip(title,btn('home',t('Back to home','హోమ్‌కు వెళ్ళండి')))+(rows.map(r=>due?eventRow(r):entry(r)).join('')||none(due?t('Nothing due today.','ఈ రోజు గడువులు లేవు.'):t('No visits recorded yet.','ఇంకా సందర్శనలు లేవు.')))+toolsLine(btn(due?'calendar':'new',due?cname('calendar'):t('＋ New visit','＋ కొత్త సందర్శన'),'primary'))+'</section>'
+}
+
 function records(dueOnly=false){
  $('view').innerHTML='<section class="card"><div class="between"><h2>'+t('Visit register','సందర్శన రిజిస్టర్')+'</h2>'+btn('new',t('＋ Visit','＋ సందర్శన'),'primary')+'</div>'+input('search',t('Search person, father, husband or address','పేరు, తండ్రి, భర్త లేదా చిరునామాతో వెతకండి'),'','search','autocomplete="off"')+'<label class="check"><input type="checkbox" id="dueOnly" '+(dueOnly?'checked':'')+'>'+t('Latest scheduled visits only','తదుపరి సందర్శనలు మాత్రమే')+'</label><div id="list"></div></section>'
  function draw(){const q=$('search').value.toLowerCase().trim();$('list').innerHTML=($('dueOnly').checked?follow():sorted()).filter(r=>[r.name,r.relative,r.address].join(' ').toLowerCase().includes(q)).map(r=>entry(r)).join('')||'<p>'+t('No matching visits.','రికార్డులు లేవు.')+'</p>'}
@@ -1179,6 +1289,7 @@ document.addEventListener('click',async e=>{
  const a=b.dataset.a,r=data?.rows.find(x=>x.id===b.dataset.id)
  if(a==='close'){modal.close();return}
  if(a==='delete'){dialog(t('Delete this visit?','ఈ సందర్శన తొలగించాలా?'),'<p>'+esc(r.name)+' · '+display(r.date)+'</p>',t('Delete','తొలగించు'),async()=>{modal.close();await update({...data,rows:data.rows.filter(x=>x!==r)},'records',t('Visit deleted','తొలగించారు'))});return}
+ if(a==='language'&&translateEntry())return
  if(dirty&&!confirm(t('Discard unsaved changes?','సేవ్ చేయని మార్పులను తీసివేయాలా?')))return
  if(data&&careClick(a,b.dataset.id,r))return
  if(a==='language'){te=!te;render(tab,tab==='new'?editState:tab==='gate'?signup:Object.hasOwn(careNames,tab)?careState:undefined);return}
@@ -1201,5 +1312,3 @@ document.addEventListener('click',async e=>{
 modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
 render('gate')
 </script></body></html>
-
-

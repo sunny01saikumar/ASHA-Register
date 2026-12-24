@@ -6,3 +6,46 @@
 @media(max-width:680px){.compactRows{display:block}.fullRows[open]{margin-top:10px}}
 @media(min-width:681px){.fullRows[open]>summary{display:none}}
 
+
+.hero{background:radial-gradient(ellipse at 96% 0%,#158476 0%,transparent 58%),linear-gradient(120deg,#084c49,#08685f);box-shadow:0 8px 20px #094d4514}
+.hub button[hidden]{display:none}
+.hub button{position:relative;border:1px solid #d6e6e1;background:#fff;box-shadow:0 3px 8px #163e3a08}
+.hub button:after{content:"›";margin-left:auto;color:#648580;font-size:22px}
+.hub button:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #d68516;outline-offset:2px}
+.finder input{border-radius:16px;margin:0;padding:13px 15px 13px 44px;background:white}
+.finder{position:relative}
+.finder:before,.finder:after{content:"";position:absolute;pointer-events:none}
+.finder:before{left:16px;top:14px;width:12px;height:12px;border:2px solid #40716a;border-radius:50%}
+.finder:after{left:28px;top:29px;width:8px;height:2px;background:#40716a;transform:rotate(45deg)}
+#noTool:not(:empty){padding:12px}
+.quick{position:relative;text-align:left;color:#104d47;min-width:0;background:#fff}
+.quick>span{position:absolute;right:14px;bottom:15px;color:#418780}
+.quick.attention{background:#fff4df;border-color:#f6d596;color:#89420d}
+.quick.attention small,.quick.attention span{color:inherit}
+.quick:hover,.hub button:hover{box-shadow:0 7px 16px #113f3912;border-color:#4c998e}
+#meter{margin:12px 0 18px;background:#f1f6f6;padding:12px 15px;border-radius:13px;color:#36595a;font-size:14px;font-weight:600}
+#meter>div:last-child{height:6px;border-radius:4px;background:#d8e6e4;overflow:hidden;margin-top:8px}
+#fillBar{display:block;height:100%;background:#277aab;border-radius:4px}
+#meter.complete #fillBar{background:#00816a}
+#meter.complete strong:before{content:"✓ ";color:#06755d}
+#toast:not(:empty){box-shadow:0 6px 20px #062c2940;pointer-events:none}
+@media(max-width:560px){.hub button:after{position:absolute;right:13px;top:14px}.quick>span{right:9px;bottom:12px}.hub button{min-height:124px}.finder input{font-size:16px}.quick small{font-size:12px}}
+@keyframes easeInPage{from{opacity:.45;transform:translateY(7px)}}
+@keyframes easeInTile{from{opacity:.4;transform:translateY(8px) scale(.98)}}
+@keyframes chartGrow{from{transform:scaleX(0)}}
+@keyframes toastRise{from{opacity:0;transform:translate(-50%,12px)}}
+@keyframes settle{from{transform:rotate(-5deg) translateY(6px)}}
+@media(prefers-reduced-motion:no-preference){
+ #view,dialog[open],.family[open]>.entry{animation:easeInPage .2s ease-out}
+ .hub button{animation:easeInTile .26s ease-out backwards}
+ .hub button:nth-child(n+4){animation-delay:50ms}
+ .hub button:nth-child(n+7){animation-delay:95ms}
+ .hero svg{animation:settle .55s ease-out;transform-origin:50% 90%}
+ .track span{transform-origin:left;animation:chartGrow .42s ease-out}
+ #toast:not(:empty){animation:toastRise .2s ease-out}
+ button,.sq{transition:transform .14s ease,box-shadow .18s,background-color .16s}
+ button:active,.hub button:active{transform:scale(.97)}
+ .hub button:hover .sq{transform:rotate(-5deg)}
+ #fillBar{transition:width .26s ease,background-color .2s}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.hub button:hover{transform:none}}

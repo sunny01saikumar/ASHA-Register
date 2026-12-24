@@ -34,7 +34,10 @@ await auth('asha01',true);assert(data?.username==='asha01','signup')
 render('new');set('name','Sample A');set('address','Area');$('entry').requestSubmit();await pause();assert(data.rows.length===1,'save')
 const click=a=>{let b=document.querySelector('[data-a="'+a+'"]');assert(b,a);b.click()}
 click('patients');click('history');click('fromPreg')
-set('care_age','25');set('care_next',offset(5))
+set('care_age','25');$('care_age').dispatchEvent(new Event('input',{bubbles:true}))
+click('language');assert(te&&dirty&&$('care_age').value==='25'&&$('meter').classList.contains('complete'),'language')
+click('language');assert(!te&&$('care_age').value==='25','language return')
+set('care_next',offset(5))
 $('careForm').requestSubmit();await pause()
 assert(getRows('pregnancy').length===1&&events().length===1,'pregnancy')
 click('changeCare');set('care_age','26');$('careForm').requestSubmit();await pause()
@@ -65,11 +68,19 @@ render('report');assert((await workbook(monthly())).size>1000,'excel')
 lock();localStorage.setItem(legacyStore,backup);await auth('W01');assert(data?.rows.length===1&&data.username==='W01','migration')
 lock();await auth('W01');assert(data?.rows.length===1,'reopen')
 lock();restore();let dt=new DataTransfer();dt.items.add(new File([backup],'test.json'));$('source').files=dt.files;set('restoreUser','other');set('pass',password);$('dialogForm').requestSubmit();await pause();assert(data?.rows.length===1&&data.username==='other','restore')
-assert(getRows('medicine').length===1,'restored module');lock();sample();return 'PASS'
+assert(getRows('medicine').length===1,'restored module');lock();sample()
+for(const key of ['todayList','monthList','dueList']){click(key);assert(tab===key&&main.querySelector('.entry'),key);click('home')}
+set('findTool','pregnan');$('findTool').dispatchEvent(new Event('input'))
+assert(document.querySelectorAll('.hub button:not([hidden])').length===1,'search')
+render('home');return 'PASS'
 '@
 Run-PageTest 'scrollTo(0,260)'
+Start-Sleep -Milliseconds 600
 
-if($result -ne "PASS"){throw $result};Write-Output "$target passed" 
+Run-PageTest 'te=true;render("pregnancy",{form:true});scrollTo(0,200)'
+Start-Sleep -Milliseconds 500
+
+if($result -ne "PASS"){throw $result};Write-Output "$target passed"
 (Invoke-Driver '/log' '{"type":"browser"}') | ForEach-Object {$_.message}
 }
 }finally{if($id){Invoke-RestMethod -Method Delete -Uri $base};Stop-Process -Id $driver.Id}

@@ -269,3 +269,70 @@ function sampleCare(){
  data.modules={pregnancy:[{...base,id:uidCare(),person:'0',age:'25',next:offset(2),edd:offset(60)}],vaccination:[{...base,id:uidCare(),name:'Sample child',relative:'Example',vaccine:'Sample',dose:'1',next:offset(4)}],medicine:[{...base,id:uidCare(),name:'Example only',unit:'Pack',qty:'12'}],attendance:[{date:today(),state:'0',village:data.area,id:uidCare()}]}
 }
 
+
+// Keep partially completed entries in memory across language changes.
+function translateEntry(){
+ const form=$('entry')||$('careForm')||$('login')||$('settings')
+ if(!form||form.tagName!=='FORM')return false
+ const before=dirty,y=scrollY
+ const values=Array.from(form.elements).filter(el=>el.id&&el.type!=='file').map(el=>[el.id,el.value,el.checked])
+ te=!te
+ render(tab,tab==='gate'?signup:tab==='new'?editState:careState)
+ for(const [id,v,checked] of values){
+  const el=$(id)
+  if(!el)continue
+  if(el.type==='checkbox')el.checked=checked
+  else if(el.tagName!=='BUTTON')el.value=v
+ }
+ if($('showPW'))$('showPW').onchange()
+ dirty=before
+ refreshMeter()
+ scrollTo(0,y)
+ return true
+}
+function refreshMeter(){
+ const meter=$('meter')
+ if(!meter)return
+ const fields=Array.from(meter.closest('form').querySelectorAll('[required]'))
+ const done=fields.filter(el=>el.value.trim()&&el.validity.valid).length
+ $('filled').textContent=done+' / '+fields.length
+ $('fillBar').style.width=(100*done/fields.length)+'%'
+ meter.classList.toggle('complete',done===fields.length)
+}
+function enhancePage(){
+ const form=$('careForm')||$('entry')
+ if(form&&form.querySelector('[required]')){
+ form.insertAdjacentHTML('afterbegin','<div id="meter"><div class="between"><span>'+t('Required fields','తప్పనిసరి వివరాలు')+'</span><strong id="filled"></strong></div><div><i id="fillBar"></i></div></div>')
+ form.addEventListener('input',refreshMeter)
+ form.addEventListener('change',refreshMeter)
+ refreshMeter()
+ }
+ if(tab==='home'){
+ const tiles=document.querySelectorAll('#view>.stats .stat')
+ tiles.forEach((tile,i)=>{
+ const button=document.createElement('button')
+ button.type='button';button.className='stat quick';button.dataset.a=['todayList','monthList','dueList'][i]
+ button.innerHTML=tile.innerHTML+'<span aria-hidden="true">↗</span>'
+ if(i===2&&events().some(e=>e.date<=today()))button.classList.add('attention')
+ tile.replaceWith(button)
+ })
+ const grid=document.querySelector('.hub')
+ grid.insertAdjacentHTML('beforebegin','<div class="finder"><input id="findTool" type="search" autocomplete="off" aria-label="'+t('Find a tool','సేవ వెతకండి')+'" placeholder="'+t('Search tools in English or Telugu','తెలుగు లేదా ఇంగ్లీషులో వెతకండి')+'"><div id="noTool" role="status"></div></div>')
+ $('findTool').oninput=e=>{
+ let count=0
+ for(const b of grid.children){
+ const match=norm(careNames[b.dataset.a].join(' ')).includes(norm(e.target.value))
+ b.hidden=!match
+ if(match)count++
+ }
+ $('noTool').textContent=count?'':t('No match. Try “pregnancy” or “medicine”.','సేవ దొరకలేదు. గర్భిణీ లేదా మందులు అని వెతకండి.')
+ }
+ }
+ document.querySelector('nav .active')?.setAttribute('aria-current','page')
+}
+function showList(a){
+ const due=a==='dueList',prefix=a==='todayList'?today():today().slice(0,7)
+ const rows=due?events().filter(e=>e.date<=today()):sorted().filter(r=>r.date.startsWith(prefix))
+ const title=due?t('Due today and overdue','నేటి, గడువు దాటిన సందర్శనలు'):prefix===today()?t('Visits today','నేటి సందర్శనలు'):t('Visits this month','ఈ నెల సందర్శనలు')
+ $('view').innerHTML='<section class="card">'+strip(title,btn('home',t('Back to home','హోమ్‌కు వెళ్ళండి')))+(rows.map(r=>due?eventRow(r):entry(r)).join('')||none(due?t('Nothing due today.','ఈ రోజు గడువులు లేవు.'):t('No visits recorded yet.','ఇంకా సందర్శనలు లేవు.')))+toolsLine(btn(due?'calendar':'new',due?cname('calendar'):t('＋ New visit','＋ కొత్త సందర్శన'),'primary'))+'</section>'
+}

@@ -64,7 +64,7 @@ function render(dest,content){
  document.querySelector('nav').innerHTML=data?[['home',t('Home','హోమ్')],['new',t('New visit','సందర్శన')],['records',t('Records','రికార్డులు')],['report',t('Excel','ఎక్సెల్')],['calendar',cname('calendar')],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):''
  document.querySelector('footer').textContent=t('Offline prototype · No automatic submission or cloud sync','ఆఫ్‌లైన్ నమూనా · ఆటోమేటిక్ పంపకం లేదు')
  main.innerHTML=(demo?'<div class="note">'+t('Practice only. Fictional entries disappear when you exit.','సాధన కోసం మాత్రమే. బయటకు వస్తే వివరాలు తొలగిపోతాయి.')+'</div>':'')+'<div id="view"></div><div id="error" class="error" role="alert"></div>'
- lastExport=null;if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);scrollTo(0,0)
+ lastExport=null;if(['todayList','monthList','dueList'].includes(dest))showList(dest);else if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);enhancePage();scrollTo(0,0)
 }
 const legacyStore='asha-person-v1'
 let storeName=legacyStore,signup=false
@@ -236,6 +236,7 @@ document.addEventListener('click',async e=>{
  const a=b.dataset.a,r=data?.rows.find(x=>x.id===b.dataset.id)
  if(a==='close'){modal.close();return}
  if(a==='delete'){dialog(t('Delete this visit?','ఈ సందర్శన తొలగించాలా?'),'<p>'+esc(r.name)+' · '+display(r.date)+'</p>',t('Delete','తొలగించు'),async()=>{modal.close();await update({...data,rows:data.rows.filter(x=>x!==r)},'records',t('Visit deleted','తొలగించారు'))});return}
+ if(a==='language'&&translateEntry())return
  if(dirty&&!confirm(t('Discard unsaved changes?','సేవ్ చేయని మార్పులను తీసివేయాలా?')))return
  if(data&&careClick(a,b.dataset.id,r))return
  if(a==='language'){te=!te;render(tab,tab==='new'?editState:tab==='gate'?signup:Object.hasOwn(careNames,tab)?careState:undefined);return}
@@ -258,5 +259,3 @@ document.addEventListener('click',async e=>{
 modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
 render('gate')
 </script></body></html>
-
-

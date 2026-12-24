@@ -7,10 +7,10 @@ async function openRecord(k,label,record){
  const [iv,value]=record.split('.')
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv),additionalData:utf.encode(label)},k,decode(value))))
 }
-function storedRegister(){
- const snapshot=RegisterDB.load()
+function storedRegister(id){
+ const snapshot=RegisterDB.load(id)
  if(snapshot==='ERROR')throw Error('Read failure')
- return snapshot||localStorage.getItem(storeName)
+ return snapshot||(id===legacyStore?localStorage.getItem(id):null)
 }
 async function openLocal(text,pw){
  const a=JSON.parse(text)
@@ -28,9 +28,9 @@ async function saveLocal(next,k,s){
  const snapshot={version:2,revision,salt:s,profile:await sealRecord(k,revision+'/profile',{...profile,total:rows.length}),
  visits:await Promise.all(rows.map((r,i)=>sealRecord(k,revision+'/'+i,r)))}
  const value=JSON.stringify(snapshot)
- if(!RegisterDB.commit(last?JSON.parse(last).revision||'':'',value))throw Error('changed')
+ if(!RegisterDB.commit(storeName,last?JSON.parse(last).revision||'':'',value))throw Error('changed')
  last=value
- try{localStorage.removeItem(storeName)}catch{}
+ if(storeName===legacyStore)try{localStorage.removeItem(storeName)}catch{}
 }
 async function persist(next){
  if(!demo)await saveLocal(next,key,salt)
@@ -44,3 +44,5 @@ async function backupLocal(){
  await file('ASHA-backup-'+today()+'.json',new Blob([value],{type:'application/json'}))
  }catch{err(t('Backup failed.','బ్యాకప్ విఫలమైంది.'))}finally{busy=false}
 }
+
+

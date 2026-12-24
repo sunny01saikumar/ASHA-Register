@@ -25,25 +25,20 @@ Run-AsyncCheck @'
 const pause=async()=>{while(busy)await new Promise(r=>setTimeout(r,40))}
 const set=(k,v)=>$(k).value=v
 const details=[]
-lock();te=false;render('gate');set('worker','001');set('area','Example');set('pw','test passphrase only');set('repeat','test passphrase only');$('login').requestSubmit();await pause()
+lock();te=false;render('gate',true);set('username','demo1');set('workerName','Worker Example');set('worker','001');set('area','Example');set('pw','test passphrase only');set('repeat','test passphrase only');$('login').requestSubmit();await pause()
 details.push(tab,document.documentElement.scrollWidth)
 for(let date of ['2025-12-31','2026-01-01','2026-01-31','2026-02-01','2026-02-01']){
  render('new');set('date',date);set('name','\u0c38\u0c40\u0c24');set('relative','Example A');set('address','House 002');set('age',25);set('disease','Sample only');set('medicine','=1+1');window.confirm=()=>false;$('entry').requestSubmit();await pause()
 }
 details.push(data.rows.length,last.includes('Example A'))
 render('new',{prior:data.rows[0]});details.push($('name').value,$('medicine').value==='',document.documentElement.scrollWidth)
-render('new',{same:data.rows[0]});details.push($('address').value,$('name').value==='',document.documentElement.scrollWidth);window.testFile=last;lock();set('pw','test passphrase only');$('login').requestSubmit();await pause()
+render('new',{same:data.rows[0]});details.push($('address').value,$('name').value==='',document.documentElement.scrollWidth);window.testFile=last;lock();set('username','demo1');set('pw','test passphrase only');$('login').requestSubmit();await pause()
 month='2026-01';render('report');details.push(monthly().length,document.documentElement.scrollWidth)
 window.xlsx=encode(new Uint8Array(await (await workbook(monthly())).arrayBuffer()))
-lock();restore();let dt=new DataTransfer();dt.items.add(new File([testFile],'test.json'));$('source').files=dt.files;set('pass','test passphrase only');modal.querySelector('[type=checkbox]').checked=true;$('dialogForm').requestSubmit();await pause();details.push(tab,data?.rows.length)
+lock();restore();let dt=new DataTransfer();dt.items.add(new File([testFile],'test.json'));$('source').files=dt.files;set('pass','test passphrase only');set('restoreUser','demo2');$('dialogForm').requestSubmit();await pause();details.push(tab,data?.rows.length)
 if(details.includes('TypeError')||data?.rows.length!==4||!window.xlsx)throw Error('Smoke check failed');return details
 '@
 $book=Run-PageTest "return window.xlsx"
 if(!$book){throw "No workbook produced"};if($book){[IO.File]::WriteAllBytes("$pwd\AshaRegister\test.xlsx",[Convert]::FromBase64String($book))}
 (Invoke-Driver '/log' '{"type":"browser"}') | ForEach-Object {$_.message}
 }finally{if($id){Invoke-RestMethod -Method Delete -Uri $base};Stop-Process -Id $driver.Id}
-
-
-
-
-

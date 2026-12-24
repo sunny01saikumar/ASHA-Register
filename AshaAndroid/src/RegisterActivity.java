@@ -37,6 +37,10 @@ public final class RegisterActivity extends Activity {
             });
         }
         setContentView(view);
+        if(android.os.Build.VERSION.SDK_INT>=33){
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
         WebSettings settings=view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -122,12 +126,14 @@ public final class RegisterActivity extends Activity {
             view.evaluateJavascript("if(typeof lock==='function')lock()",null);
         stopped=0;
     }
-    @Override public void onBackPressed(){
-        view.evaluateJavascript("typeof goBackInRegister==='function' && goBackInRegister()",r->{if(!"true".equals(r))super.onBackPressed();});
+    @Override public void onBackPressed(){handleBack();}
+    private void handleBack(){
+        view.evaluateJavascript("typeof goBackInRegister==='function' && goBackInRegister()",r->{if(!"true".equals(r))finish();});
     }
     @Override protected void onDestroy(){
         if(picker!=null)picker.onReceiveValue(null);
         export=null;io.shutdown();view.removeJavascriptInterface("RegisterFiles");view.removeJavascriptInterface("RegisterDB");view.destroy();registerStore.close();super.onDestroy();
     }
 }
+
 

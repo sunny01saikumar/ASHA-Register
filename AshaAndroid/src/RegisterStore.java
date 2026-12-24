@@ -9,9 +9,30 @@ import android.webkit.JavascriptInterface;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-// One offline register per app installation. The JS side sends only encrypted fields.
+// One offline register per username. The JS side sends only encrypted fields.
 public final class RegisterStore extends SQLiteOpenHelper {
-    public RegisterStore(Context context){super(context,"asha-register.db",null,1);}
+    private final Context context;
+    public RegisterStore(Context context){this(context,"asha-register.db");}
+    private RegisterStore(Context context,String filename){
+        super(context,filename,null,1);
+        this.context=context;
+    }
+    private String filename(String id){
+        if("asha-person-v1".equals(id))return "asha-register.db";
+        if(id==null || !id.matches("user-[0-9a-f]{64}"))throw new IllegalArgumentException();
+        return "asha-"+id+".db";
+    }
+    @JavascriptInterface public synchronized String load(String id){
+        try{
+            String name=filename(id);
+            if(!context.getDatabasePath(name).exists())return "";
+            try(RegisterStore db=new RegisterStore(context,name)){return db.readRows();}
+        }catch(Exception ex){return "ERROR";}
+    }
+    @JavascriptInterface public synchronized boolean commit(String id,String expected,String payload){
+        try(RegisterStore db=new RegisterStore(context,filename(id))){return db.writeRows(expected,payload);}
+        catch(Exception ex){return false;}
+    }
     @Override public void onConfigure(SQLiteDatabase db){db.setForeignKeyConstraintsEnabled(true);}
     @Override public void onCreate(SQLiteDatabase db){
         db.execSQL("CREATE TABLE workers(worker_id INTEGER PRIMARY KEY CHECK(worker_id=1), revision TEXT NOT NULL, salt TEXT NOT NULL, encrypted_profile TEXT NOT NULL)");
@@ -19,7 +40,7 @@ public final class RegisterStore extends SQLiteOpenHelper {
     }
     @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion){throw new IllegalStateException("Unknown register version");}
 
-    @JavascriptInterface public synchronized String load(){
+    private String readRows(){
         try{
             SQLiteDatabase db=getReadableDatabase();
             JSONObject result=new JSONObject();
@@ -34,7 +55,7 @@ public final class RegisterStore extends SQLiteOpenHelper {
             return result.put("visits",visits).toString();
         }catch(Exception ex){return "ERROR";}
     }
-    @JavascriptInterface public synchronized boolean commit(String expected,String payload){
+    private boolean writeRows(String expected,String payload){
         try{
             JSONObject snapshot=new JSONObject(payload);
             JSONArray visits=snapshot.getJSONArray("visits");
@@ -61,3 +82,4 @@ public final class RegisterStore extends SQLiteOpenHelper {
         }catch(Exception ex){return false;}
     }
 }
+

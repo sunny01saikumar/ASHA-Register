@@ -1,8 +1,8 @@
 # ASHA Register — local development
 
-The Android APK uses SQLite on each phone. Each installation holds one worker profile and that worker's visits. An app passphrase unlocks the register. Registration here does not verify an employee's identity. Use Settings to add a name to an older register. The app uses no database connection string.
+The Android APK uses SQLite on each phone. Each username has a separate local worker profile and visit register. An app password unlocks the register. Registration here does not verify an employee's identity. Use Settings to add a name to an older register. The app uses no database connection string.
 
-Before updating, export an encrypted backup from Settings and retain its passphrase separately. Install the signed update over the existing app. Uninstalling may erase data. Unlocking an older register migrates it locally. Excel downloads contain unencrypted personal information.
+Before updating, export an encrypted backup from Settings and retain its password separately. Install the signed update over the existing app. Uninstalling may erase data. Unlocking an older register migrates it locally. Excel downloads contain unencrypted personal information.
 
 ## Local PostgreSQL
 

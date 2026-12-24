@@ -9,6 +9,7 @@ const bridge=`async function file(name,blob){
 function goBackInRegister(){
  if(busy)return true
  if(modal.open){modal.close();return true}
+ if(!data&&signup){render('gate');return true}
  if(!data)return false
  if(dirty&&!confirm(t('Discard unsaved changes?','సేవ్ చేయని మార్పులను తీసివేయాలా?')))return true
  if(tab==='home')lock();else render('home')
@@ -27,16 +28,11 @@ if(!html.includes('RegisterFiles.save'))throw Error('No bridge')
 const begin=html.indexOf('async function persist(next)'),end=html.indexOf('function timeout()',begin)
 if(begin<0||end<0)throw Error('Storage hooks absent')
 html=html.slice(0,begin)+fs.readFileSync('store.js','utf8')+'\n'+html.slice(end)
-html=html.replace('last=localStorage.getItem(storeName);blocked','last=storedRegister();blocked')
- .replace('const a=await decrypt(last,pw);data=a.d;','const a=await openLocal(last,pw);if(JSON.parse(last).version===1)await saveLocal(a.d,a.k,a.s);data=a.d;')
- .replace(/if\(localStorage\.getItem\(storeName\)!==last\)throw Error\(\)\s*localStorage\.setItem\(storeName,s\);last=s;/,'await saveLocal(a.d,a.k,a.s);')
+html=html.replace('function readAccount(id){return localStorage.getItem(id)}','function readAccount(id){return storedRegister(id)}')
+ .replace('async function readProfile(text,pw){return decrypt(text,pw)}','async function readProfile(text,pw){return openLocal(text,pw)}')
  .replace(/if\(a==='backup'\)return file[^\n]*/,"if(a==='backup')return backupLocal()")
- .replace("t(fresh?'Create a register':'Unlock register',fresh?'రిజిస్టర్ సృష్టించండి'","t(fresh?'Register ASHA worker':'Unlock register',fresh?'ఆశా కార్యకర్త నమోదు'")
- .replace("await persist({worker:","await persist({workerName:$('workerName').value.trim(),worker:")
- .replace("(fresh?pair(input('worker',","(fresh?input('workerName',t('Worker name','కార్యకర్త పేరు'),'','text','required maxlength=\"120\"')+pair(input('worker',")
  .replace("esc(data.worker)+' · '+display(today())","esc(data.workerName||data.worker)+' · '+display(today())")
  .replace("<form id=\"settings\">'+pair(","<form id=\"settings\">'+input('workerName',t('Worker name','కార్యకర్త పేరు'),data.workerName||'','text','maxlength=\"120\"')+pair(")
  .replace("update({...data,worker,area}","update({...data,workerName:$('workerName').value.trim(),worker,area}")
-if(html.includes('localStorage.setItem(storeName')||!html.includes('await saveLocal(a.d,a.k,a.s);data=a.d;key=')||!html.includes('input(\'workerName\''))throw Error('Check app hooks')
+if(html.includes('localStorage.setItem(storeName')||!html.includes('return storedRegister(id)')||!html.includes('input(\'workerName\''))throw Error('Check app hooks')
 fs.writeFileSync('assets/register.html',html)
-

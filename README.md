@@ -6,7 +6,7 @@ An offline, English and Telugu household visit register. A worker records each v
 
 ## Downloads
 
-- [Android 1.1 APK with local SQLite storage](downloads/ASHA-Register-Local.apk) · Android 8 or later with a current Android System WebView
+- [Android 1.3 APK with local SQLite storage](downloads/ASHA-Register-1.3.apk) · Android 8 or later with a current Android System WebView
 - [Standalone browser edition](AshaRegister/ASHA%20Register.html) · use **Download raw file** and open the downloaded HTML in Chrome or Edge
 - [Blank Excel template](downloads/ASHA%20Register%20Template.xlsx)
 
@@ -14,19 +14,19 @@ The older APK is archived in [downloads/archive](downloads/archive). Back up you
 
 ## Record a visit
 
-1. Open the app and select **Try sample register** or create a local register using a worker code, village and passphrase. Android also asks for a worker name.
+1. Open the app and select **Try sample register** or select **Create new user**. Enter your worker name, code, village, username and password. To open a register made before 1.3, log in with the worker code and existing password.
 2. Choose **New visit**. Use **Same home** to reuse the address or **Revisit** to start another visit for a person. Record current details each time.
 3. Choose **Excel**, select the reporting month, review the rows and download the workbook. Each visit gets its own row, including repeat visits.
 
 The six export columns are Name, Father/Husband Name, Age, Address, Disease and Medicine. The visit date selects the month but stays in the app.
 
-**Excel exports are unencrypted.** Only use approved storage and sharing channels. Use **Settings** to save encrypted backups. Restoring a backup replaces the current register and requires the original passphrase. Keep a copy of that passphrase in a safe place.
+**Excel exports are unencrypted.** Only use approved storage and sharing channels. Use **Settings** to save encrypted backups. Restoring a backup requires the original password and a new username. It leaves existing users unchanged. Keep a copy of that password in a safe place.
 
 ## Screens
 
 Mobile browser previews with fictional data
 
-<img src="docs/android-mobile.png" width="300" alt="Telugu dashboard"> <img src="docs/android-form.png" width="300" alt="Telugu visit form">
+<img src="docs/new-login.png" width="300" alt="Login screen"> <img src="docs/new-signup.png" width="300" alt="Telugu registration form">
 
 ## Build from source
 
@@ -42,7 +42,7 @@ cd ../AshaAndroid
 
 The browser build uses layout.txt, JSZip and the included base workbook. The optional template.mjs and blank.mjs scripts require @oai/artifact-tool only when regenerating the base workbook or blank template.
 
-The Android build expects JDK 21 on PATH and the Android SDK under the Windows user profile with platform 35 and Build Tools 36.0.0. It packages the web interface with native SQLite and Android file picker support. The output is AshaAndroid/build/ASHA-Register.apk. A fresh build creates its own local signing key. Updating an existing installation requires its original signing key. Keep that key private and backed up separately.
+The Android build expects JDK 21 on PATH and the Android SDK under the Windows user profile with platform 36 and Build Tools 36.0.0. It packages the web interface with native SQLite and Android file picker support. The output is AshaAndroid/build/ASHA-Register.apk. A fresh build creates its own local signing key. Updating an existing installation requires its original signing key. Keep that key private and backed up separately.
 
 ## Database and verification
 

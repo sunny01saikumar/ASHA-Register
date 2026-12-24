@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $sdk="$HOME\AppData\Local\Android\Sdk"
 $tools="$sdk\build-tools\36.0.0"
-$platform="$sdk\platforms\android-35\android.jar"
+$platform="$sdk\platforms\android-36\android.jar"
 function Assert-ToolSuccess {if($LASTEXITCODE -ne 0){throw "Build failed ($LASTEXITCODE)"}}
 node package.cjs
 Assert-ToolSuccess
@@ -41,4 +41,5 @@ try{
 java -jar "$tools\lib\apksigner.jar" verify --verbose build\ASHA-Register.apk
 Assert-ToolSuccess
 & "$tools\aapt.exe" dump badging build\ASHA-Register.apk | Select-Object -First 10
+
 

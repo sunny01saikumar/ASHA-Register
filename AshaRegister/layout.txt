@@ -36,7 +36,7 @@ async function decrypt(blob,pw){
  const k=await derive(pw,a.salt)
  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(a.iv)},k,decode(a.cipher))
  const d=JSON.parse(new TextDecoder().decode(plain))
- if(!Array.isArray(d.rows)||!Array.isArray(d.fields)||!d.worker||!d.area)throw Error()
+ validateProfile(d)
  return {d,k,s:a.salt}
 }
 async function persist(next){
@@ -58,13 +58,15 @@ function lock(){resetCare();
 }
 window.addEventListener('pagehide',()=>{if(data)lock()})
 function render(dest,content){
+ if(!data)dest='gate'
+ else if(personal()&&!Object.hasOwn(diaryNav(),dest)&&dest!=='diaryEdit'){dest='home';content=undefined}
  if(!Object.hasOwn(careNames,dest))careState={};if(dest!=='new')editState={};tab=dest;dirty=false;timeout()
  document.documentElement.lang=te?'te':'en'
  $('controls').innerHTML=btn('language',te?'English':'తెలుగు','pill')+(data?btn('lock',demo?t('Exit demo','ముగించు'):t('Lock','లాక్')):'')
- document.querySelector('nav').innerHTML=data?[['home',t('Home','హోమ్')],['new',t('New visit','సందర్శన')],['records',t('Records','రికార్డులు')],['report',t('Excel','ఎక్సెల్')],['calendar',cname('calendar')],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):''
+ document.querySelector('nav').innerHTML=personal()?Object.entries(diaryNav()).map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):data?[['home',t('Home','హోమ్')],['new',t('New visit','సందర్శన')],['records',t('Records','రికార్డులు')],['report',t('Excel','ఎక్సెల్')],['calendar',cname('calendar')],['settings',t('Settings','సెట్టింగులు')]].map(([k,s])=>btn(k,s,k===dest?'active':'')).join(''):''
  document.querySelector('footer').textContent=t('Offline prototype · No automatic submission or cloud sync','ఆఫ్‌లైన్ నమూనా · ఆటోమేటిక్ పంపకం లేదు')
  main.innerHTML=(demo?'<div class="note">'+t('Practice only. Fictional entries disappear when you exit.','సాధన కోసం మాత్రమే. బయటకు వస్తే వివరాలు తొలగిపోతాయి.')+'</div>':'')+'<div id="view"></div><div id="error" class="error" role="alert"></div>'
- lastExport=null;if(['todayList','monthList','dueList'].includes(dest))showList(dest);else if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);enhancePage();scrollTo(0,0)
+ lastExport=null;if(personal()){diaryPage(dest,content);scrollTo(0,0);return}if(['todayList','monthList','dueList'].includes(dest))showList(dest);else if(Object.hasOwn(careNames,dest))carePage(dest,content);else ({gate,home,new:visit,records,report,settings}[dest])(content);enhancePage();scrollTo(0,0)
 }
 const legacyStore='asha-person-v1'
 let storeName=legacyStore,signup=false
@@ -84,12 +86,14 @@ function gate(create=false){
  const u=input('username',t('Username','వినియోగదారు పేరు'),'','text','required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"')
  const pw=input('pw',t('Password','పాస్‌వర్డ్'),'','password','required minlength="12" maxlength="200" autocomplete="'+(signup?'new-password':'current-password')+'"')
  const title=signup?t('Create new user','కొత్త వినియోగదారుని సృష్టించండి'):t('Log in','లాగిన్')
- const profile=signup?input('workerName',t('ASHA worker name','ఆశా కార్యకర్త పేరు'),'','text','required maxlength="120"')+pair(input('worker',t('Worker code','కార్యకర్త కోడ్'),'','text','required maxlength="32"'),input('area',t('Village / area','గ్రామం / ప్రాంతం'),'','text','required maxlength="60"')):''
+ const profile=signup?chooseRole()+input('displayName',t('Your name','మీ పేరు'),'','text','required maxlength="100"')+input('workerName',t('ASHA worker name','ఆశా కార్యకర్త పేరు'),'','text','required maxlength="120"')+pair(input('worker',t('Worker code','కార్యకర్త కోడ్'),'','text','required maxlength="32"'),input('area',t('Village / area','గ్రామం / ప్రాంతం'),'','text','required maxlength="60"')):''
  const help=signup?t('Use at least 12 characters. A forgotten password cannot be recovered.','కనీసం 12 అక్షరాలు వాడండి. పాస్‌వర్డ్ మరిచిపోతే తిరిగి పొందలేరు.'):previous?t('Upgrading? Use your worker code as your username and your existing password.','పాత రిజిస్టర్‌కు మీ కార్యకర్త కోడ్‌ను వినియోగదారు పేరుగా, పాత పాస్‌వర్డ్‌ను పాస్‌వర్డ్‌గా వాడండి.'):t('Enter the username and password you created on this device.','ఈ పరికరంలో మీరు సృష్టించిన వినియోగదారు పేరు, పాస్‌వర్డ్ నమోదు చేయండి.')
  const controls=signup?input('repeat',t('Confirm password','పాస్‌వర్డ్ మళ్లీ నమోదు చేయండి'),'','password','required maxlength="200" autocomplete="new-password"'):''
  const form='<form id="login" autocomplete="off">'+profile+u+pw+controls+'<label class="check"><input type="checkbox" id="showPW">'+t('Show password','పాస్‌వర్డ్ చూపించు')+'</label><p class="hint">'+help+'</p><div id="loginError" role="alert" class="error"></div><button id="submitLogin" type="submit" class="primary wide">'+(signup?t('Create account','ఖాతా సృష్టించండి'):title)+'</button></form>'+btn(signup?'login':'signup',signup?t('Back to login','లాగిన్‌కు తిరిగి వెళ్లండి'):t('Create new user','కొత్త వినియోగదారుని సృష్టించండి'),'wide secondary')
- $('view').innerHTML='<div class="welcome"><div class="intro">'+art+'<div class="eyebrow">'+t('ASHA REGISTER','ఆశా రిజిస్టర్')+'</div><h1>'+t('Household visits','ఇంటి సందర్శనలు')+'</h1><p>'+t('Record visits offline and prepare monthly Excel reports.','సందర్శనలను ఆఫ్‌లైన్‌లో నమోదు చేసి నెలవారీ ఎక్సెల్ నివేదికలు తయారు చేయండి.')+'</p></div><section class="card access"><h2>'+title+'</h2>'+(blocked?'<p>'+t('Storage unavailable. Check this device’s settings.','డేటా నిల్వ అందుబాటులో లేదు.')+'</p>':form)+(!signup?'<div class="between extras">'+btn('restore',t('Restore backup','బ్యాకప్ తెరవండి'),'link')+btn('demo',t('Try demo','నమూనా చూడండి'),'link')+'</div>':'')+'</section></div><p class="safe">'+t('For testing, use fictional data. Each account stays on this device.','పరీక్ష కోసం కల్పిత వివరాలు వాడండి. ప్రతి ఖాతా ఈ పరికరంలోనే ఉంటుంది.')+'</p>'
+ $('view').innerHTML='<div class="welcome"><div class="intro">'+art+'<div class="eyebrow">'+t('ASHA REGISTER','ఆశా రిజిస్టర్')+'</div><h1>'+t('ASHA visits & family diaries','ఆశా సందర్శనలు, కుటుంబ డైరీలు')+'</h1><p>'+t('Use your worker register or keep a private health diary for your family.','కార్యకర్త రిజిస్టర్ లేదా మీ కుటుంబ ఆరోగ్య డైరీ వాడండి.')+'</p></div><section class="card access"><h2>'+title+'</h2>'+(blocked?'<p>'+t('Storage unavailable. Check this device’s settings.','డేటా నిల్వ అందుబాటులో లేదు.')+'</p>':form)+(!signup?'<div class="between extras">'+btn('restore',t('Restore backup','బ్యాకప్ తెరవండి'),'link')+btn('demo',t('Worker demo','కార్యకర్త డెమో'),'link')+'</div>':'')+'</section></div><p class="safe">'+t('For testing, use fictional data. Each account stays on this device.','పరీక్ష కోసం కల్పిత వివరాలు వాడండి. ప్రతి ఖాతా ఈ పరికరంలోనే ఉంటుంది.')+'</p>'
  if(blocked)return
+ if(signup){$('role_family').onchange=$('role_worker').onchange=refreshRole;refreshRole()}
+ else $('login').parentElement.insertAdjacentHTML('beforeend',btn('diaryDemo',t('Try family diary','కుటుంబ డైరీ చూడండి'),'wide familyTry'))
  $('showPW').onchange=e=>{for(const id of ['pw','repeat'])if($(id))$(id).type=e.target.checked?'text':'password'}
  const fail=message=>{$('loginError').textContent=message}
  $('login').onsubmit=async e=>{
@@ -97,7 +101,9 @@ function gate(create=false){
  const name=$('username').value.trim(),pw=$('pw').value
  if(!name||!pw.trim())return fail(t('Enter your username and password.','వినియోగదారు పేరు, పాస్‌వర్డ్ నమోదు చేయండి.'))
  if(signup&&pw!==$('repeat').value)return fail(t('Passwords do not match.','పాస్‌వర్డ్‌లు సరిపోలలేదు.'))
- if(signup&&['workerName','worker','area'].some(id=>!$(id).value.trim()))return fail(t('Complete all worker details.','కార్యకర్త వివరాలు నమోదు చేయండి.'))
+ const family=signup&&$('role_family').checked
+ if(family&&!$('displayName').value.trim())return fail(t('Enter your name.','మీ పేరు నమోదు చేయండి.'))
+ if(signup&&!family&&['workerName','worker','area'].some(id=>!$(id).value.trim()))return fail(t('Complete all worker details.','కార్యకర్త వివరాలు నమోదు చేయండి.'))
  busy=true;const b=$('submitLogin');b.disabled=true
  try{
  storeName=await accountId(name)
@@ -105,7 +111,8 @@ function gate(create=false){
  if(signup){
  if(last)return fail(t('Username already in use on this device. Choose another.','ఈ పేరు ఇప్పటికే ఉంది. మరొక పేరు ఎంచుకోండి.'))
  salt=encode(bytes(16));key=await derive(pw,salt)
- await persist({username:name,workerName:$('workerName').value.trim(),worker:$('worker').value.trim(),area:$('area').value.trim(),fields:[],rows:[]})
+ if(family)await persist({role:'family',username:name,displayName:$('displayName').value.trim(),fields:[],rows:[],modules:{diary:[]}})
+ else await persist({role:'worker',username:name,workerName:$('workerName').value.trim(),worker:$('worker').value.trim(),area:$('area').value.trim(),fields:[],rows:[]})
  }else{
  let authenticated=null
  for(const id of [storeName,legacyStore]){
@@ -117,7 +124,7 @@ function gate(create=false){
  authenticated=a;storeName=id;last=stored;break
  }
  if(!authenticated)return fail(t('Check your username and password, or create a new user on this device.','వినియోగదారు పేరు, పాస్‌వర్డ్ సరిచూడండి లేదా కొత్త ఖాతా సృష్టించండి.'))
- const a=authenticated
+ const a=authenticated;validateProfile(a.d)
  key=a.k;salt=a.s
  if(!a.d.username){a.d.username=a.d.worker;await persist(a.d)}else data=a.d
  }
@@ -235,10 +242,15 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b||busy)return
  const a=b.dataset.a,r=data?.rows.find(x=>x.id===b.dataset.id)
  if(a==='close'){modal.close();return}
+ if(!data&&a==='diaryDemo')return diaryDemo()
+ if(!data&&!['login','signup','restore','language','demo'].includes(a))return
+ if(personal()&&a==='delete')return
  if(a==='delete'){dialog(t('Delete this visit?','ఈ సందర్శన తొలగించాలా?'),'<p>'+esc(r.name)+' · '+display(r.date)+'</p>',t('Delete','తొలగించు'),async()=>{modal.close();await update({...data,rows:data.rows.filter(x=>x!==r)},'records',t('Visit deleted','తొలగించారు'))});return}
  if(a==='language'&&translateEntry())return
  if(dirty&&!confirm(t('Discard unsaved changes?','సేవ్ చేయని మార్పులను తీసివేయాలా?')))return
- if(data&&careClick(a,b.dataset.id,r))return
+ if(personal()&&!['lock','backup'].includes(a))return diaryClick(a,b.dataset.id)
+ if(personal()&&a==='backup'&&(tab!=='account'||demo))return
+ if(data&&!personal()&&careClick(a,b.dataset.id,r))return
  if(a==='language'){te=!te;render(tab,tab==='new'?editState:tab==='gate'?signup:Object.hasOwn(careNames,tab)?careState:undefined);return}
  if(a==='signup'||a==='login'){render('gate',a==='signup');return}
  if(a==='lock')return lock()

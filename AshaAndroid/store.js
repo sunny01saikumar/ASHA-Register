@@ -22,7 +22,7 @@ async function openLocal(text,pw){
  const records=await Promise.all(a.visits.map((s,i)=>openRecord(k,a.revision+'/'+i,s)))
  const rows=[],modules={}
  for(const r of records){
- if(Object.hasOwn(spec,r.moduleName))(modules[r.moduleName]??=[]).push(r.record)
+ if(r.moduleName==='diary'||Object.hasOwn(spec,r.moduleName))(modules[r.moduleName]??=[]).push(r.record)
  else rows.push(r)
  }
  profile.modules=modules
@@ -51,5 +51,3 @@ async function backupLocal(){
  await file('ASHA-backup-'+today()+'.json',new Blob([value],{type:'application/json'}))
  }catch{err(t('Backup failed.','బ్యాకప్ విఫలమైంది.'))}finally{busy=false}
 }
-
-

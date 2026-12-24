@@ -49,3 +49,21 @@
  #fillBar{transition:width .26s ease,background-color .2s}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.hub button:hover{transform:none}}
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0;min-width:0;padding:0;margin:0 0 10px}
+.roles legend{font-weight:700;padding:0 0 10px}
+.roles label{position:relative;cursor:pointer;display:block;margin:0}
+.roles input[type=radio]{position:absolute;right:10px;top:12px;width:18px;height:18px;accent-color:#106b60;margin:0;min-height:0}
+.roles label>span{height:100%;border:1px solid #ccdcd8;border-radius:15px;padding:10px;display:flex;flex-direction:column;align-items:start;gap:6px;line-height:1.4;overflow-wrap:anywhere}
+.roles input:checked+span{border-color:#087164;background:#eaf8f2;box-shadow:inset 0 0 0 1px #087164;color:#085749}
+.roles input:focus-visible+span{outline:2px solid #1463a2}
+#login [hidden]{display:none!important}
+.familyTry{margin-top:10px;background:#eef3ff;color:#314d80;border:1px solid #c7d7ec}
+.familyHero{background:linear-gradient(120deg,#193e5b,#176d72 88%)}
+.diaryHub{grid-template-columns:repeat(2,minmax(0,1fr))}
+.diaryCard{display:flex;align-items:flex-start;gap:14px;padding:16px 0;border-top:1px solid #e1ebe8;overflow-wrap:anywhere}
+.diaryCard>div{min-width:0;flex:1}
+.diaryCard h3{margin:4px 0;font-size:18px}
+.diaryCard p{margin:8px 0 0;white-space:pre-wrap}
+.diaryCard .tools{margin-top:9px}
+.attentionText{font-weight:700;color:#9c4606}
+@media(max-width:680px){nav:has([data-a=journal]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important}.diaryCard{gap:9px}.diaryCard h3{font-size:17px}.familyHero .actions{max-width:100%}.roles label>span{font-size:14px}}

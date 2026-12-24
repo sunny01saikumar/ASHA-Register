@@ -72,12 +72,30 @@ assert(getRows('medicine').length===1,'restored module');lock();sample()
 for(const key of ['todayList','monthList','dueList']){click(key);assert(tab===key&&main.querySelector('.entry'),key);click('home')}
 set('findTool','pregnan');$('findTool').dispatchEvent(new Event('input'))
 assert(document.querySelectorAll('.hub button:not([hidden])').length===1,'search')
-render('home');return 'PASS'
+lock();click('signup');$('role_family').click();set('displayName','Alex');click('language')
+assert($('worker').disabled&&$('role_family').checked&&$('displayName').value==='Alex','family signup')
+set('username','family01');set('pw',password);set('repeat',password);$('login').requestSubmit();await pause()
+assert(personal()&&tab==='home'&&!document.querySelector('[data-a=report]'),'family home')
+render('records');assert(tab==='home','guard')
+click('writeNote');set('diaryTitle','Checkup');set('diaryMember','Member B');set('diaryKind','4');set('diaryDate',offset(1))
+click('language');assert($('diaryTitle').value==='Checkup','retain')
+$('careForm').requestSubmit();await pause();assert(tab==='plans'&&upcoming().length===1,'plan')
+click('finishNote');await pause();assert(!upcoming().length,'done')
+click('journal');click('editNote');set('diaryTitle','Updated');$('careForm').requestSubmit();await pause()
+assert(diaryRows()[0].title==='Updated','edit')
+for(te of [false,true])for(const k of Object.keys(diaryNav())){render(k);assert(document.documentElement.scrollWidth<=375,k+' overflow')}
+lock();await auth('asha01');assert(!personal()&&!getRows('diary').length&&data.rows.length===1,'worker separated')
+lock();await auth('family01');assert(personal()&&diaryRows().length===1&&!data.rows.length,'reopen family')
+render('account');let savedFile;file=async(name,blob)=>{savedFile=new File([blob],name)}
+click('backup');await pause();assert(savedFile,'backup family')
+lock();restore();let files=new DataTransfer();files.items.add(savedFile);$('source').files=files.files;set('restoreUser','copyfamily');set('pass',password);$('dialogForm').requestSubmit();await pause();assert(personal()&&diaryRows().length===1,'restore family')
+click('journal');click('editNote');click('eraseNote');$('dialogForm').requestSubmit();await pause();assert(!diaryRows().length,'delete family')
+lock();te=false;click('diaryDemo');return 'PASS'
 '@
-Run-PageTest 'scrollTo(0,260)'
+Run-PageTest 'scrollTo(0,125)'
 Start-Sleep -Milliseconds 600
 
-Run-PageTest 'te=true;render("pregnancy",{form:true});scrollTo(0,200)'
+Run-PageTest 'lock();te=true;render("gate",true);document.getElementById("role_family").click();scrollTo(0,150)'
 Start-Sleep -Milliseconds 500
 
 if($result -ne "PASS"){throw $result};Write-Output "$target passed"

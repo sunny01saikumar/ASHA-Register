@@ -6,11 +6,19 @@ An offline, English and Telugu household visit register. A worker records each v
 
 ## Downloads
 
-- [Android 1.5 APK with local SQLite storage](downloads/ASHA-Register-1.5.apk) · Android 8 or later with a current Android System WebView
+- [Android 1.6 APK with local SQLite storage](downloads/ASHA-Register-1.6.apk) · Android 8 or later with a current Android System WebView
 - [Standalone browser edition](AshaRegister/ASHA%20Register.html) · use **Download raw file** and open the downloaded HTML in Chrome or Edge
 - [Blank Excel template](downloads/ASHA%20Register%20Template.xlsx)
 
 - [Blank bilingual pregnancy register](downloads/Pregnancy%20Register.xlsx) with 21 columns. Asterisks indicate required entries.
+
+## Account types
+
+Choose **Create new user** and select **Patient / Family** for a private health diary or **ASHA worker** for fieldwork. The account type is saved in the encrypted profile. Existing accounts remain worker accounts. Both types use the same login page. Each new local account starts empty, even when the name or worker code matches another account. Registration does not verify employment or grant access to any other register.
+
+The family dashboard shows the next appointment and recent entries. Use **Add entry** to record a visit, medicine, vaccination or note. Type a family member’s name or select a previous name. Use distinct names for different people. The diary can be searched and filtered by person and type. **Appointments** has pending and completed lists. Dates appear in the app only. There are no system notifications.
+
+All users of a shared family login can read and change all of its entries. Create separate accounts for privacy. The diary does not import ASHA records or send entries to workers. Choose **Account** to download an encrypted backup and **Restore backup** on the login screen to restore a copy in version 1.6 or later.
 
 ## Fieldwork dashboards
 
@@ -24,7 +32,7 @@ An older APK is archived in [downloads/archive](downloads/archive). Back up your
 
 ## Record a visit
 
-1. Open the app and select **Try sample register** or select **Create new user**. Enter your worker name, code, village, username and password. To open a register made before 1.3, log in with the worker code and existing password.
+1. Open the app and select **Worker demo** or select **Create new user**. Enter your worker name, code, village, username and password. To open a register made before 1.3, log in with the worker code and existing password.
 2. Choose **New visit**. Use **Same home** to reuse the address or **Revisit** to start another visit for a person. Record current details each time.
 3. Choose **Excel**, select the reporting month, review the rows and download the workbook. Each visit gets its own row, including repeat visits.
 
@@ -67,4 +75,3 @@ The root render.yaml defines a static site. Run node deploy/build.cjs from the r
 Select the main branch, build with node deploy/build.cjs and publish dist. For a Blueprint deployment, choose the root render.yaml. The Blueprint uses manual deployments after the initial build.
 
 A hosted URL starts with its own browser storage. It cannot read Android or local HTML records automatically. Test with fictional data. Loading the site requires a connection. The standalone download remains available for offline use.
-

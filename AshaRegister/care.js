@@ -41,7 +41,7 @@ function hub(){
 }
 function home(saved){
  const rows=sorted(),pending=events(),current=rows.filter(r=>r.date.startsWith(today().slice(0,7)))
- $('view').innerHTML=(saved?'<div class="card"><h2>✓ '+t('Visit saved','నమోదైంది')+'</h2>'+actions(btn('same',t('＋ Same home','＋ అదే ఇల్లు'),'primary',saved.id),btn('new',t('Next home →','తదుపరి ఇల్లు →')))+'</div>':'')+'<div class="hero">'+art+'<div class="eyebrow">'+esc(data.worker)+' · '+display(today())+'</div><h1>'+esc(data.area)+'</h1><p>'+t('Your visits and fieldwork at a glance.','మీ సందర్శనలు, రోజువారీ పని వివరాలు.')+'</p>'+actions(btn('new',t('＋ New visit','＋ సందర్శన'),'bright'),btn('patients',t('Find patient','రోగిని వెతకండి')),btn('report',t('↓ Export Excel','↓ ఎక్సెల్'),'wide'))+'</div>'+summaryStats([rows.filter(r=>r.date===today()).length,t('Today','నేడు')],[current.length,t('This month','ఈ నెల')],[pending.filter(r=>r.date<=today()).length,t('Due now','గడువు')])+hub()+'<section class="card">'+strip(t('Follow-ups','తదుపరి సందర్శనలు'),btn('calendar',t('See all','అన్నీ'),'pill'))+(pending.slice(0,5).map(eventRow).join('')||none(t('No upcoming visits.','తదుపరి సందర్శనలు లేవు.')))+'</section><section class="card">'+strip(t('Recent visits','ఇటీవలి సందర్శనలు'),btn('records',t('Records','రికార్డులు'),'pill'))+rows.slice(0,4).map(r=>entry(r)).join('')+'</section>'
+ $('view').innerHTML=(saved?'<div class="card"><h2>✓ '+t('Visit saved','నమోదైంది')+'</h2>'+actions(btn('same',t('＋ Same home','＋ అదే ఇల్లు'),'primary',saved.id),btn('new',t('Next home →','తదుపరి ఇల్లు →')))+'</div>':'')+'<div class="hero">'+art+'<div class="eyebrow">'+workerTitle()+' · '+esc(data.workerName||data.worker)+' · '+display(today())+'</div><h1>'+esc(data.area)+'</h1><p>'+t('Your visits and fieldwork at a glance.','మీ సందర్శనలు, రోజువారీ పని వివరాలు.')+'</p>'+actions(btn('new',t('＋ New visit','＋ సందర్శన'),'bright'),btn('patients',t('Find patient','రోగిని వెతకండి')),btn('report',t('↓ Export Excel','↓ ఎక్సెల్'),'wide'))+'</div>'+summaryStats([rows.filter(r=>r.date===today()).length,t('Today','నేడు')],[current.length,t('This month','ఈ నెల')],[pending.filter(r=>r.date<=today()).length,t('Due now','గడువు')])+hub()+'<section class="card">'+strip(t('Follow-ups','తదుపరి సందర్శనలు'),btn('calendar',t('See all','అన్నీ'),'pill'))+(pending.slice(0,5).map(eventRow).join('')||none(t('No upcoming visits.','తదుపరి సందర్శనలు లేవు.')))+'</section><section class="card">'+strip(t('Recent visits','ఇటీవలి సందర్శనలు'),btn('records',t('Records','రికార్డులు'),'pill'))+rows.slice(0,4).map(r=>entry(r)).join('')+'</section>'
 }
 function statsChart(map){
  let bins=[...map].map(([label,a])=>[label,a.length]).sort((a,b)=>b[1]-a[1])
@@ -281,10 +281,11 @@ function translateEntry(){
  for(const [id,v,checked] of values){
   const el=$(id)
   if(!el)continue
-  if(el.type==='checkbox')el.checked=checked
+  if(el.type==='checkbox'||el.type==='radio')el.checked=checked
   else if(el.tagName!=='BUTTON')el.value=v
  }
- if($('showPW'))$('showPW').onchange()
+ if($('role_family'))refreshRole()
+ if($('showPW'))$('showPW').dispatchEvent(new Event('change'))
  dirty=before
  refreshMeter()
  scrollTo(0,y)
